@@ -69,29 +69,35 @@ O sistema já está configurado para rodar na região `gru1` (São Paulo) da Ver
 - Linux: instale o Docker Engine pelo site oficial do Docker.
 
 ### 4.3 Baixar o sistema
-- Instale o Git e rode: `git clone https://github.com/edson202020/pahecoadv.git`
-  (ou, no GitHub, *Code → Download ZIP* e descompacte).
+- No GitHub, *Code → Download ZIP* e descompacte numa pasta fixa, por exemplo `C:\SistemaPachecos`
+  (ou, com o Git instalado: `git clone https://github.com/edson202020/pahecoadv.git C:\SistemaPachecos`).
+- Abra a pasta `implantacao\windows`. Os passos seguintes são só dois cliques em cada arquivo.
 
-### 4.4 Configurar
-1. Na pasta do sistema, copie `implantacao/env.rede-local` para um arquivo chamado `.env`.
-2. Preencha:
-   - `SENHA_BANCO`: senha longa inventada (só o sistema usa).
-   - `NEXTAUTH_URL`: `http://192.168.0.10:3000` (o IP fixo do passo 4.1).
-   - `NEXTAUTH_SECRET`: segredo gerado (ver nota ¹ do item 3).
-   - `ADMIN_NOME`, `ADMIN_EMAIL`, `ADMIN_SENHA`: o primeiro usuário (sócio).
+### 4.4 Configurar (uma vez): `1-CONFIGURAR.bat`
+O assistente pergunta o IP do servidor (já sugere o atual), seu nome, e-mail e a senha de acesso.
+As senhas internas (banco, sessões, rotinas) são geradas sozinhas e guardadas no arquivo `.env`
+da pasta do sistema. Ele também pede permissão para liberar a porta 3000 no Firewall do Windows.
 
-### 4.5 Ligar
-Na pasta do sistema, abra o terminal (Windows: PowerShell) e rode:
+**Não rode de novo depois de instalado**: uma nova configuração troca a senha do banco.
 
-```
-docker compose up -d --build
-```
+Em Linux ou Mac, copie `implantacao/env.rede-local` para `.env` e preencha à mão
+(`SENHA_BANCO`, `NEXTAUTH_URL` com o IP, `NEXTAUTH_SECRET`, `ADMIN_NOME`, `ADMIN_EMAIL`, `ADMIN_SENHA`).
 
-A primeira vez leva alguns minutos. Isso liga quatro partes, que voltam sozinhas se o computador reiniciar:
+### 4.5 Ligar: `2-INSTALAR-OU-ATUALIZAR.bat`
+Com o Docker Desktop aberto (ícone verde), dê dois cliques. A primeira vez leva alguns minutos; no fim,
+o navegador abre o sistema. Equivale a `docker compose up -d --build` e liga quatro partes, que voltam
+sozinhas se o computador reiniciar:
 - **banco**: PostgreSQL, sem acesso pela rede (só o sistema conversa com ele);
 - **sistema**: a aplicação, na porta 3000;
 - **rotinas**: busca andamentos do DataJud (6h) e intimações da AASP (8h) em dias úteis, se as chaves estiverem no `.env`;
 - **backup**: cópia diária do banco na pasta `backups/` (mantém 30 dias).
+
+### 4.5.1 Trazer os dados do Astrea: `3-IMPORTAR-ASTREA.bat`
+1. Descompacte o backup do Astrea (os arquivos `.csv`) dentro da pasta `importar`, na pasta do sistema.
+2. Dê dois cliques em `3-IMPORTAR-ASTREA.bat`. Pode repetir sem duplicar dados.
+3. Confira processos, clientes e financeiro e **apague a pasta `importar`** (tem dados de clientes).
+
+Outros atalhos: `PARAR.bat` (desliga, os dados ficam) e `VER-MENSAGENS.bat` (para enviar ao suporte se algo falhar).
 
 ### 4.6 Acessar
 - Em qualquer computador da rede: abra o navegador em `http://192.168.0.10:3000`
@@ -102,10 +108,8 @@ A primeira vez leva alguns minutos. Isso liga quatro partes, que voltam sozinhas
 - O Wi-Fi de visitantes deve ser separado da rede do escritório.
 
 ### 4.7 Atualizar o sistema
-```
-git pull
-docker compose up -d --build
-```
+Baixe a versão nova por cima da pasta (mantendo o arquivo `.env` e as pastas `backups`) e dê dois
+cliques em `2-INSTALAR-OU-ATUALIZAR.bat`. Com Git instalado, o próprio atalho baixa a versão nova.
 
 ### 4.8 Desligar / ver mensagens
 ```
