@@ -1,17 +1,15 @@
 import { db } from "@/lib/db";
 import { exigir } from "@/lib/auth";
-import { listarClientesResumo } from "@/lib/consultas";
+import { CampoBusca } from "@/components/CampoBusca";
 import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { criarLancamento } from "../acoes";
 
 export default async function NovoLancamento() {
   await exigir("financeiro:editar");
-  const [contas, categorias, clientes, processos] = await Promise.all([
+  const [contas, categorias] = await Promise.all([
     db.contaBancaria.findMany({ where: { ativa: true }, orderBy: { nome: "asc" } }),
     db.categoriaFinanceira.findMany({ where: { ativa: true }, orderBy: { nome: "asc" } }),
-    listarClientesResumo(),
-    db.processo.findMany({ where: { status: "ATIVO" }, select: { id: true, titulo: true }, orderBy: { titulo: "asc" } }),
   ]);
   return (
     <div className="max-w-3xl space-y-4">
@@ -44,11 +42,11 @@ export default async function NovoLancamento() {
           </div>
           <div>
             <label className="rotulo" htmlFor="clienteId">Cliente</label>
-            <select id="clienteId" name="clienteId" className="campo"><option value="">Nenhum</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
+            <CampoBusca id="clienteId" name="clienteId" tipo="clientes" placeholder="Nome ou CPF/CNPJ" />
           </div>
           <div className="md:col-span-2">
             <label className="rotulo" htmlFor="processoId">Processo</label>
-            <select id="processoId" name="processoId" className="campo"><option value="">Nenhum</option>{processos.map((p) => <option key={p.id} value={p.id}>{p.titulo}</option>)}</select>
+            <CampoBusca id="processoId" name="processoId" tipo="processos" filtro={{ ativos: "1" }} placeholder="Título, pasta ou número" />
           </div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="reembolsavel" value="1" /> Despesa a ser reembolsada pelo cliente</label>
         </div>

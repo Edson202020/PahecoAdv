@@ -1,16 +1,17 @@
 import type { Atendimento } from "@prisma/client";
 import { ORIGENS } from "@/lib/atendimentos";
 import { paraCampoDataHora } from "@/lib/formatos";
+import { CampoBusca } from "@/components/CampoBusca";
 
 export function CamposAtendimento({
   atendimento,
   usuarios,
-  clientes,
+  cliente = null,
   usuarioPadrao,
 }: {
   atendimento?: Atendimento;
   usuarios: { id: string; nome: string }[];
-  clientes: { id: string; nome: string }[];
+  cliente?: { id: string; nome: string } | null;
   usuarioPadrao: string;
 }) {
   return (
@@ -50,10 +51,14 @@ export function CamposAtendimento({
       </div>
       <div>
         <label className="rotulo" htmlFor="clienteId">Já é cliente? (opcional)</label>
-        <select id="clienteId" name="clienteId" defaultValue={atendimento?.clienteId ?? ""} className="campo">
-          <option value="">Não, contato novo</option>
-          {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-        </select>
+        <CampoBusca
+          id="clienteId"
+          name="clienteId"
+          tipo="clientes"
+          vazio="Não, contato novo"
+          placeholder="Nome ou CPF/CNPJ do cliente"
+          inicial={cliente && { id: cliente.id, rotulo: cliente.nome }}
+        />
       </div>
       <div className="md:col-span-2">
         <label className="rotulo" htmlFor="relato">Relato</label>

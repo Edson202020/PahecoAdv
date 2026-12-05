@@ -51,7 +51,13 @@ export default async function PaginaLeilao({ params }: { params: Promise<{ id: s
       </section>
 
       <Formulario acao={editarLeilao.bind(null, l.id)}>
-        <CamposLeilao leilao={l} {...opcoes} usuarioPadrao={usuario.id} />
+        <CamposLeilao
+          leilao={l}
+          {...opcoes}
+          cliente={l.cliente}
+          processo={l.processo && { id: l.processo.id, nome: l.processo.numeroCnj ? `${l.processo.numeroCnj} · ${l.processo.titulo}` : l.processo.titulo }}
+          usuarioPadrao={usuario.id}
+        />
         <BotaoEnviar>Salvar alterações</BotaoEnviar>
       </Formulario>
 

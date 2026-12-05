@@ -1,25 +1,25 @@
 "use client";
 
 import { useState } from "react";
+import { CampoBusca } from "@/components/CampoBusca";
+
+type Escolha = { id: string; rotulo: string } | null;
 
 export function GerarDocumento({
   modelos,
-  clientes,
-  processos,
   clienteInicial,
   processoInicial,
 }: {
   modelos: { id: string; nome: string }[];
-  clientes: { id: string; nome: string }[];
-  processos: { id: string; titulo: string; clientes: string[] }[];
-  clienteInicial: string;
-  processoInicial: string;
+  clienteInicial: Escolha;
+  processoInicial: Escolha;
 }) {
   const [modelo, setModelo] = useState(modelos[0]?.id ?? "");
-  const [processo, setProcesso] = useState(processoInicial);
-  const [cliente, setCliente] = useState(clienteInicial || processos.find((p) => p.id === processoInicial)?.clientes[0] || "");
-  const processosDoCliente = cliente ? processos.filter((p) => p.clientes.includes(cliente)) : processos;
-  const link = `/documentos/gerar?${new URLSearchParams({ modelo, ...(cliente && { cliente }), ...(processo && { processo }) })}`;
+  const [cliente, setCliente] = useState<Escolha>(clienteInicial);
+  const [processo, setProcesso] = useState<Escolha>(processoInicial);
+  // Muda a chave para recriar o campo quando a escolha vem do outro campo.
+  const [versao, setVersao] = useState(0);
+  const link = `/documentos/gerar?${new URLSearchParams({ modelo, ...(cliente && { cliente: cliente.id }), ...(processo && { processo: processo.id }) })}`;
 
   return (
     <section className="cartao space-y-4">
@@ -33,17 +33,38 @@ export function GerarDocumento({
         </div>
         <div>
           <label className="rotulo" htmlFor="cliente">Cliente</label>
-          <select id="cliente" value={cliente} onChange={(e) => { setCliente(e.target.value); setProcesso(""); }} className="campo">
-            <option value="">Nenhum</option>
-            {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-          </select>
+          <CampoBusca
+            key={`c${versao}`}
+            id="cliente"
+            name="cliente"
+            tipo="clientes"
+            placeholder="Nome ou CPF/CNPJ"
+            inicial={cliente}
+            aoEscolher={(item) => {
+              setCliente(item && { id: item.id, rotulo: item.rotulo });
+              setProcesso(null);
+              setVersao((v) => v + 1);
+            }}
+          />
         </div>
         <div>
           <label className="rotulo" htmlFor="processo">Processo</label>
-          <select id="processo" value={processo} onChange={(e) => setProcesso(e.target.value)} className="campo">
-            <option value="">Nenhum</option>
-            {processosDoCliente.map((p) => <option key={p.id} value={p.id}>{p.titulo}</option>)}
-          </select>
+          <CampoBusca
+            key={`p${versao}`}
+            id="processo"
+            name="processo"
+            tipo="processos"
+            placeholder={cliente ? "Processos deste cliente" : "Título, pasta ou número"}
+            filtro={{ ativos: "1", ...(cliente && { cliente: cliente.id }) }}
+            inicial={processo}
+            aoEscolher={(item) => {
+              setProcesso(item && { id: item.id, rotulo: item.rotulo });
+              if (item?.clienteId && !cliente) {
+                setCliente({ id: item.clienteId, rotulo: item.clienteNome ?? "" });
+                setVersao((v) => v + 1);
+              }
+            }}
+          />
         </div>
       </div>
       {modelo ? (

@@ -2,6 +2,7 @@ import type { Leilao } from "@prisma/client";
 import { paraCampoDataHora } from "@/lib/formatos";
 import { STATUS_LEILAO, TIPOS_IMOVEL } from "./rotulos";
 import { Simulador } from "./Simulador";
+import { CampoBusca } from "@/components/CampoBusca";
 
 type Opcao = { id: string; nome: string };
 const num = (v: { toString(): string } | number | null | undefined) =>
@@ -10,14 +11,14 @@ const num = (v: { toString(): string } | number | null | undefined) =>
 export function CamposLeilao({
   leilao,
   usuarios,
-  clientes,
-  processos,
+  cliente = null,
+  processo = null,
   usuarioPadrao,
 }: {
   leilao?: Leilao;
   usuarios: Opcao[];
-  clientes: Opcao[];
-  processos: Opcao[];
+  cliente?: Opcao | null;
+  processo?: Opcao | null;
   usuarioPadrao: string;
 }) {
   const t = (id: keyof Leilao, rotulo: string, extra = "", tipo = "text") => (
@@ -60,17 +61,11 @@ export function CamposLeilao({
         </div>
         <div>
           <label className="rotulo" htmlFor="clienteId">Cliente arrematante (opcional)</label>
-          <select id="clienteId" name="clienteId" defaultValue={leilao?.clienteId ?? ""} className="campo">
-            <option value="">Nenhum</option>
-            {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-          </select>
+          <CampoBusca id="clienteId" name="clienteId" tipo="clientes" placeholder="Nome ou CPF/CNPJ" inicial={cliente && { id: cliente.id, rotulo: cliente.nome }} />
         </div>
         <div>
           <label className="rotulo" htmlFor="processoId">Processo de origem (opcional)</label>
-          <select id="processoId" name="processoId" defaultValue={leilao?.processoId ?? ""} className="campo">
-            <option value="">Nenhum</option>
-            {processos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
-          </select>
+          <CampoBusca id="processoId" name="processoId" tipo="processos" placeholder="Título, pasta ou número" inicial={processo && { id: processo.id, rotulo: processo.nome }} />
         </div>
       </>)}
 

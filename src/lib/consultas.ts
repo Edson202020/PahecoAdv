@@ -13,6 +13,3 @@ export function listarUsuariosAtivos() {
   return db.usuario.findMany({ where: { ativo: true }, select: { id: true, nome: true }, orderBy: { nome: "asc" } });
 }
 
-export function listarClientesResumo() {
-  return db.cliente.findMany({ select: { id: true, nome: true }, orderBy: { nome: "asc" } });
-}

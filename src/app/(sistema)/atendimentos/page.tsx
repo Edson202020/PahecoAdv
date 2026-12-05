@@ -15,7 +15,7 @@ export default async function PaginaAtendimentos({ searchParams }: { searchParam
   const podeEditar = pode(usuario.perfil, "atendimentos:editar");
   const busca = q.trim();
   const noventaDias = new Date(Date.now() - 90 * 864e5);
-  const [atendimentos, usuarios, clientes] = await Promise.all([
+  const [atendimentos, usuarios] = await Promise.all([
     db.atendimento.findMany({
       where: {
         ...(meus && { usuarioId: usuario.id }),
@@ -38,7 +38,6 @@ export default async function PaginaAtendimentos({ searchParams }: { searchParam
       include: { usuario: { select: { nome: true } }, cliente: { select: { id: true, nome: true } } },
     }),
     db.usuario.findMany({ where: { ativo: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
-    db.cliente.findMany({ where: { ehCliente: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true }, take: 1000 }),
   ]);
   const abertos = atendimentos.filter((a) => !["FECHADO", "PERDIDO"].includes(a.etapa)).length;
   const fechados = atendimentos.filter((a) => a.etapa === "FECHADO").length;
@@ -124,7 +123,7 @@ export default async function PaginaAtendimentos({ searchParams }: { searchParam
         <section className="cartao max-w-4xl">
           <h2 className="mb-3 font-semibold">Novo atendimento</h2>
           <Formulario acao={criarAtendimento} limparAoSalvar>
-            <CamposAtendimento usuarios={usuarios} clientes={clientes} usuarioPadrao={usuario.id} />
+            <CamposAtendimento usuarios={usuarios} usuarioPadrao={usuario.id} />
             <BotaoEnviar>Registrar atendimento</BotaoEnviar>
           </Formulario>
         </section>

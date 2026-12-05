@@ -21,12 +21,9 @@ export default async function PaginaAtendimento({ params }: { params: Promise<{ 
   if (!a) notFound();
   const podeEditar = pode(usuario.perfil, "atendimentos:editar");
   const podeConverter = pode(usuario.perfil, "clientes:editar") && !a.cliente;
-  const [usuarios, clientes] = podeEditar
-    ? await Promise.all([
-        db.usuario.findMany({ where: { ativo: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
-        db.cliente.findMany({ where: { ehCliente: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true }, take: 1000 }),
-      ])
-    : [[], []];
+  const usuarios = podeEditar
+    ? await db.usuario.findMany({ where: { ativo: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true } })
+    : [];
 
   return (
     <div className="max-w-4xl space-y-4">
@@ -98,7 +95,7 @@ export default async function PaginaAtendimento({ params }: { params: Promise<{ 
           <section className="cartao">
             <h2 className="mb-3 font-semibold">Editar atendimento</h2>
             <Formulario acao={editarAtendimento.bind(null, a.id)}>
-              <CamposAtendimento atendimento={a} usuarios={usuarios} clientes={clientes} usuarioPadrao={usuario.id} />
+              <CamposAtendimento atendimento={a} usuarios={usuarios} cliente={a.cliente} usuarioPadrao={usuario.id} />
               <BotaoEnviar>Salvar</BotaoEnviar>
             </Formulario>
           </section>
