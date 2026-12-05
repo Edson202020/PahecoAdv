@@ -95,7 +95,10 @@ async function alterar(id: string, acao: string, data: { status?: "CONCLUIDO" | 
   if (data.status && c.responsavelId !== usuario.id && !pode(usuario.perfil, "processos:editar_todos")) {
     throw new Error("Somente o responsável pode concluir ou cancelar este compromisso.");
   }
-  await db.compromisso.update({ where: { id }, data });
+  await db.compromisso.update({
+    where: { id },
+    data: { ...data, ...(data.status && { concluidoEm: data.status === "CONCLUIDO" ? new Date() : null }) },
+  });
   await registrar(usuario.id, acao, "Compromisso", id);
   revalidatePath("/agenda");
   revalidatePath("/");

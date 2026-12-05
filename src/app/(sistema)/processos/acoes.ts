@@ -8,7 +8,8 @@ import { db } from "@/lib/db";
 import { exigir, usuarioAtual } from "@/lib/auth";
 import { pode, podeEditarProcesso } from "@/lib/permissoes";
 import { registrar } from "@/lib/auditoria";
-import { lerData, normalizarCnj } from "@/lib/formatos";
+import { lerData, lerNumero, normalizarCnj, normalizarTribunal } from "@/lib/formatos";
+import { tribunalDoCnj } from "@/lib/astrea";
 import type { EstadoForm } from "@/components/Formulario";
 
 const vazioParaNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
@@ -24,8 +25,8 @@ const esquema = z.object({
   comarca: opcional,
   parteContraria: opcional,
   valorCausa: z.preprocess(
-    (v) => (typeof v === "string" ? vazioParaNull(v.replace(/\./g, "").replace(",", ".")) : v),
-    z.coerce.number().nonnegative("Valor da causa inválido.").nullable(),
+    (v) => (typeof v === "string" && v.trim() ? (lerNumero(v) ?? NaN) : null),
+    z.number({ error: "Valor da causa inválido." }).nonnegative("Valor da causa inválido.").nullable(),
   ),
   responsavelId: z.string().min(1, "Escolha o advogado responsável."),
   observacoes: opcional,
@@ -43,6 +44,7 @@ function lerProcesso(dados: FormData) {
   return {
     dados: {
       ...resto,
+      tribunal: normalizarTribunal(resto.tribunal) ?? tribunalDoCnj(numero),
       numeroCnj: numero,
       consultivo: !numero,
       dataDistribuicao: lerData(dados.get("dataDistribuicao")),
@@ -98,6 +100,9 @@ export async function editarProcesso(id: string, _: EstadoForm, dados: FormData)
   const usuario = await exigirEdicao(id);
   const lido = lerProcesso(dados);
   if ("erro" in lido) return { erro: lido.erro };
+  if (!pode(usuario.perfil, "processos:editar_todos") && lido.dados.responsavelId !== usuario.id) {
+    return { erro: "Somente o sócio transfere o processo para outro responsável." };
+  }
   try {
     await db.processo.update({ where: { id }, data: lido.dados });
   } catch (e) {

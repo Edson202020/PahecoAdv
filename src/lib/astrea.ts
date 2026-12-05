@@ -32,7 +32,7 @@ export function tribunalDoCnj(cnj: string | null): string | null {
   if (j === "3") return "STJ";
   if (j === "4") return `TRF${tr}`;
   if (j === "5") return tr === 0 ? "TST" : `TRT${tr}`;
-  if (j === "8") return UF_TJ.at(tr - 1) ? `TJ${UF_TJ.at(tr - 1)}` : null;
+  if (j === "8") return tr >= 1 && UF_TJ[tr - 1] ? `TJ${UF_TJ[tr - 1]}` : null;
   return null;
 }
 

@@ -5,14 +5,14 @@ import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { exigir } from "@/lib/auth";
 import { registrar } from "@/lib/auditoria";
-import { lerData } from "@/lib/formatos";
+import { lerData, normalizarTribunal } from "@/lib/formatos";
 import type { EstadoForm } from "@/components/Formulario";
 
 export async function criarFeriado(_: EstadoForm, dados: FormData): Promise<EstadoForm> {
   const admin = await exigir("usuarios:gerenciar");
   const data = lerData(dados.get("data"));
   const descricao = String(dados.get("descricao") ?? "").trim();
-  const tribunal = String(dados.get("tribunal") ?? "").trim().toUpperCase() || null;
+  const tribunal = normalizarTribunal(String(dados.get("tribunal") ?? ""));
   if (!data || !descricao) return { erro: "Informe a data e a descrição." };
   // O índice único não impede duplicidade quando o tribunal é vazio.
   if (await db.feriado.findFirst({ where: { data, tribunal } })) return { erro: "Feriado já cadastrado." };

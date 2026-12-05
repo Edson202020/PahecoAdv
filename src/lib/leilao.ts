@@ -93,13 +93,4 @@ export function simularLeilao(p: PremissasLeilao): ResultadoLeilao {
   };
 }
 
-/** Lê um valor digitado no padrão brasileiro (1.234,56) ou com ponto decimal. */
-export function lerNumero(valor: FormDataEntryValue | null | undefined): number | null {
-  if (typeof valor !== "string") return null;
-  let t = valor.replace(/[^\d.,-]/g, "");
-  if (!t) return null;
-  // "650.000" sem vírgula é milhar, não decimal.
-  if (t.includes(",") || /^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
-}
+export { lerNumero } from "./formatos";

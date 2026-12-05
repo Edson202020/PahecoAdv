@@ -44,6 +44,20 @@ describe("calcularPrazo", () => {
     expect(chave(r.vencimento)).toBe("2025-06-09");
   });
 
+  it("em dias corridos, começa a contar no primeiro dia útil após a publicação", () => {
+    // Disponibilizado quinta 05/06/2025, publicado sexta 06/06.
+    // O sábado não pode ser o 1º dia: a contagem começa segunda 09/06; 5 dias vencem sexta 13/06.
+    const r = calcularPrazo({
+      disponibilizacao: d("2025-06-05"),
+      dias: 5,
+      contagem: "DIAS_CORRIDOS",
+      feriados: [],
+    });
+    expect(chave(r.publicacao)).toBe("2025-06-06");
+    expect(chave(r.inicio)).toBe("2025-06-09");
+    expect(chave(r.vencimento)).toBe("2025-06-13");
+  });
+
   it("rejeita prazo de zero dias", () => {
     expect(() =>
       calcularPrazo({ disponibilizacao: d("2025-03-03"), dias: 0, contagem: "DIAS_UTEIS", feriados: [] }),

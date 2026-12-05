@@ -23,6 +23,20 @@ export const paraCampoData = (d: Date | null | undefined) => (d ? d.toISOString(
 
 export const somenteDigitos = (s: string) => s.replace(/\D/g, "");
 
+/** Sigla do tribunal sem espaços nem hífen: "TRT-2" e "trt 2" viram "TRT2". */
+export const normalizarTribunal = (s: string | null | undefined) => (s ?? "").replace(/[^0-9a-z]/gi, "").toUpperCase() || null;
+
+/** Lê um valor digitado no padrão brasileiro (1.234,56) ou com ponto decimal (150.50). */
+export function lerNumero(valor: FormDataEntryValue | null | undefined): number | null {
+  if (typeof valor !== "string") return null;
+  let t = valor.replace(/[^\d.,-]/g, "");
+  if (!t) return null;
+  // "650.000" sem vírgula é milhar, não decimal.
+  if (t.includes(",") || /^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
 /** Número único CNJ (Res. CNJ 65/2008): NNNNNNN-DD.AAAA.J.TR.OOOO, dígito verificador módulo 97. */
 export function normalizarCnj(valor: string): string | null {
   const d = somenteDigitos(valor);
