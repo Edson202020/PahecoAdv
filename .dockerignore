@@ -1,0 +1,9 @@
+node_modules
+.next
+.env
+.env.*
+.git
+backups
+tsconfig.tsbuildinfo
+# backup do Astrea (dados de clientes)
+importar/

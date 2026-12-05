@@ -6,7 +6,7 @@ import { TipoLancamento } from "@prisma/client";
 import { db } from "@/lib/db";
 import { exigir } from "@/lib/auth";
 import { registrar } from "@/lib/auditoria";
-import { lerData } from "@/lib/formatos";
+import { hojeSP, lerData, lerNumero } from "@/lib/formatos";
 import type { EstadoForm } from "@/components/Formulario";
 
 export async function criarLancamento(_: EstadoForm, dados: FormData): Promise<EstadoForm> {
@@ -14,7 +14,7 @@ export async function criarLancamento(_: EstadoForm, dados: FormData): Promise<E
   const tipo = dados.get("tipo") as TipoLancamento;
   if (!Object.values(TipoLancamento).includes(tipo)) return { erro: "Tipo inválido." };
   const descricao = String(dados.get("descricao") ?? "").trim();
-  const valor = Number(String(dados.get("valor") ?? "").replace(/\./g, "").replace(",", "."));
+  const valor = lerNumero(dados.get("valor")) ?? 0;
   const vencimento = lerData(dados.get("vencimento"));
   if (!descricao) return { erro: "Informe a descrição." };
   if (!(valor > 0)) return { erro: "Informe um valor maior que zero." };
@@ -43,7 +43,7 @@ export async function criarLancamento(_: EstadoForm, dados: FormData): Promise<E
 
 export async function marcarPago(id: string) {
   const usuario = await exigir("financeiro:editar");
-  const hoje = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
+  const hoje = new Date(`${hojeSP()}T00:00:00Z`); // data de Brasília, não UTC
   await db.lancamento.update({ where: { id }, data: { status: "PAGO", pagamento: hoje } });
   await registrar(usuario.id, "baixar", "Lancamento", id);
   revalidatePath("/financeiro");
@@ -58,7 +58,7 @@ export async function cancelarLancamento(id: string) {
 
 export async function marcarFaturaPaga(id: string) {
   const usuario = await exigir("financeiro:editar");
-  const hoje = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
+  const hoje = new Date(`${hojeSP()}T00:00:00Z`); // data de Brasília, não UTC
   await db.$transaction([
     db.fatura.update({ where: { id }, data: { status: "PAGA", pagamento: hoje } }),
     db.lancamento.updateMany({ where: { faturaId: id, status: "ABERTO" }, data: { status: "PAGO", pagamento: hoje } }),

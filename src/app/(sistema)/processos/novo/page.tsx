@@ -3,7 +3,9 @@ import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { usuarioAtual } from "@/lib/auth";
 import { pode } from "@/lib/permissoes";
-import { listarAdvogados, listarClientesResumo } from "@/lib/consultas";
+import { db } from "@/lib/db";
+import { listarAdvogados } from "@/lib/consultas";
+import { CampoBusca } from "@/components/CampoBusca";
 import { CamposProcesso } from "../CamposProcesso";
 import { criarProcesso } from "../acoes";
 
@@ -11,7 +13,10 @@ export default async function NovoProcesso({ searchParams }: { searchParams: Pro
   const usuario = await usuarioAtual();
   if (!pode(usuario.perfil, "processos:editar_proprios")) redirect("/processos");
   const { cliente = "" } = await searchParams;
-  const [advogados, clientes] = await Promise.all([listarAdvogados(), listarClientesResumo()]);
+  const [advogados, clienteInicial] = await Promise.all([
+    listarAdvogados(),
+    cliente ? db.cliente.findUnique({ where: { id: cliente }, select: { id: true, nome: true } }) : null,
+  ]);
   const permitidos = pode(usuario.perfil, "processos:editar_todos") ? advogados : advogados.filter((a) => a.id === usuario.id);
 
   return (
@@ -21,10 +26,14 @@ export default async function NovoProcesso({ searchParams }: { searchParams: Pro
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="rotulo" htmlFor="clienteId">Cliente</label>
-            <select id="clienteId" name="clienteId" defaultValue={cliente} className="campo">
-              <option value="">Vincular depois</option>
-              {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-            </select>
+            <CampoBusca
+              id="clienteId"
+              name="clienteId"
+              tipo="contatos"
+              vazio="Vincular depois"
+              placeholder="Nome ou CPF/CNPJ"
+              inicial={clienteInicial && { id: clienteInicial.id, rotulo: clienteInicial.nome }}
+            />
           </div>
           <div>
             <label className="rotulo" htmlFor="polo">Polo do cliente</label>

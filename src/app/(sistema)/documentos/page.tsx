@@ -8,15 +8,18 @@ import { GerarDocumento } from "./GerarDocumento";
 export default async function PaginaDocumentos({ searchParams }: { searchParams: Promise<{ cliente?: string; processo?: string }> }) {
   const usuario = await usuarioAtual();
   const { cliente = "", processo = "" } = await searchParams;
-  const [modelos, clientes, processos] = await Promise.all([
+  const [modelos, c, p] = await Promise.all([
     db.modeloDocumento.findMany({ orderBy: [{ categoria: "asc" }, { nome: "asc" }] }),
-    db.cliente.findMany({ where: { ehCliente: true }, select: { id: true, nome: true }, orderBy: { nome: "asc" } }),
-    db.processo.findMany({
-      where: { status: { in: ["ATIVO", "SUSPENSO"] } },
-      select: { id: true, titulo: true, clientes: { where: { ehCliente: true }, select: { clienteId: true } } },
-      orderBy: { titulo: "asc" },
-    }),
+    cliente ? db.cliente.findUnique({ where: { id: cliente }, select: { id: true, nome: true } }) : null,
+    processo
+      ? db.processo.findUnique({
+          where: { id: processo },
+          select: { id: true, titulo: true, clientes: { where: { ehCliente: true }, orderBy: { principal: "desc" }, take: 1, select: { cliente: { select: { id: true, nome: true } } } } },
+        })
+      : null,
   ]);
+  const doProcesso = p?.clientes[0]?.cliente;
+  const clienteInicial = c ? { id: c.id, rotulo: c.nome } : doProcesso ? { id: doProcesso.id, rotulo: doProcesso.nome } : null;
   const podeEditar = pode(usuario.perfil, "processos:editar_proprios");
 
   return (
@@ -24,10 +27,8 @@ export default async function PaginaDocumentos({ searchParams }: { searchParams:
       <h1 className="text-2xl font-semibold">Documentos</h1>
       <GerarDocumento
         modelos={modelos.map((m) => ({ id: m.id, nome: m.nome }))}
-        clientes={clientes}
-        processos={processos.map((p) => ({ id: p.id, titulo: p.titulo, clientes: p.clientes.map((c) => c.clienteId) }))}
-        clienteInicial={cliente}
-        processoInicial={processo}
+        clienteInicial={clienteInicial}
+        processoInicial={p && { id: p.id, rotulo: p.titulo }}
       />
       <section className="cartao space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

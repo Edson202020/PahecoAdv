@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { usuarioAtual } from "@/lib/auth";
 import { pode, podeEditarProcesso } from "@/lib/permissoes";
-import { listarAdvogados, listarClientesResumo } from "@/lib/consultas";
+import { listarAdvogados } from "@/lib/consultas";
+import { CampoBusca } from "@/components/CampoBusca";
 import { AREAS, STATUS_HONORARIO, STATUS_PROCESSO, TIPOS_CASO, TIPOS_COMPROMISSO } from "@/lib/rotulos";
 import { formatarData, formatarMoeda, formatarQuando, paraCampoData } from "@/lib/formatos";
 import { Formulario } from "@/components/Formulario";
@@ -34,7 +35,7 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
         db.lancamento.findMany({ where: { processoId: id, status: { not: "CANCELADO" } }, orderBy: { vencimento: "desc" }, take: 50 }),
       ])
     : [[], []];
-  const [advogados, clientes] = podeEditar ? await Promise.all([listarAdvogados(), listarClientesResumo()]) : [[], []];
+  const advogados = podeEditar ? await listarAdvogados() : [];
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -88,10 +89,9 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
           )}
           {podeEditar && (
             <Formulario limparAoSalvar acao={vincularCliente.bind(null, processo.id)} className="flex flex-wrap gap-2">
-              <select name="clienteId" className="campo min-w-0 flex-1 basis-48" defaultValue="">
-                <option value="">Vincular cliente...</option>
-                {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-              </select>
+              <div className="min-w-0 flex-1 basis-48">
+                <CampoBusca name="clienteId" tipo="contatos" vazio="Nenhum" placeholder="Vincular cliente: nome ou CPF/CNPJ" />
+              </div>
               <input name="polo" placeholder="Polo" className="campo w-28" />
               <BotaoEnviar>Vincular</BotaoEnviar>
             </Formulario>

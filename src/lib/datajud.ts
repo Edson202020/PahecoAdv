@@ -3,7 +3,7 @@
 // https://www.cnj.jus.br/wp-content/uploads/2023/05/tutorial-api-publica-datajud-beta.pdf
 // A chave de acesso fica em DATAJUD_API_KEY (obtida na página da API Pública do DataJud).
 import { db } from "./db";
-import { somenteDigitos } from "./formatos";
+import { normalizarTribunal, somenteDigitos } from "./formatos";
 
 const BASE = "https://api-publica.datajud.cnj.jus.br";
 
@@ -15,7 +15,7 @@ export interface MovimentoDataJud {
 }
 
 /** Alias do tribunal no DataJud: TJSP vira api_publica_tjsp, TRT2 vira api_publica_trt2. */
-export const aliasDataJud = (tribunal: string) => `api_publica_${tribunal.toLowerCase()}`;
+export const aliasDataJud = (tribunal: string) => `api_publica_${(normalizarTribunal(tribunal) ?? "").toLowerCase()}`;
 
 export function descreverMovimento(m: MovimentoDataJud): string {
   const complementos = (m.complementosTabelados ?? [])
@@ -86,7 +86,7 @@ export async function sincronizarTodos(
     select: { id: true, numeroCnj: true, tribunal: true },
     orderBy: { sincronizadoEm: { sort: "asc", nulls: "first" } },
   });
-  const alvo = processos.filter((p) => TRIBUNAIS_SUPORTADOS.test(p.tribunal!));
+  const alvo = processos.filter((p) => TRIBUNAIS_SUPORTADOS.test(normalizarTribunal(p.tribunal) ?? ""));
   let novos = 0;
   const falhas: string[] = [];
   let consultados = 0;

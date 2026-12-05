@@ -18,11 +18,28 @@ A especificação completa está no documento "Especificação do Sistema de Ges
 - Publicações (caixa de entrada) e andamentos automáticos pelo DataJud
 - Financeiro: resumo, saldo por conta, lançamentos a receber e a pagar, faturas e honorários por processo
 
-Atendimentos e documentos têm tabelas no banco; as telas chegam na próxima etapa.
+- Atendimentos (CRM): funil do primeiro contato ao contrato fechado, com conversão do contato em cliente
+  (CPF ou CNPJ validado; se o documento já existe, liga ao cliente cadastrado)
+- Leilões: leiloeiro, imóvel, ocupação, datas do edital, lançamento das datas na agenda e simulação de resultado
+  (comissão, ITBI, registro, imissão, manutenção e imposto sobre ganho de capital da pessoa física pelas alíquotas
+  progressivas da Lei 13.259/2016). A senha do arrematante não é guardada no sistema.
+- Pedido de certidões: puxa os dados da ficha do cliente, confere o que cada órgão costuma exigir, acompanha cada
+  certidão (solicitada, negativa, positiva, validade) e completa a ficha do cliente com dados que estavam em branco
+- Relatórios: prazos por responsável, carteira por área e responsável, funil de atendimentos e, para quem tem
+  acesso ao financeiro, recebido e pago nos últimos 6 meses (imprimível em PDF)
+
+Ainda dependem de contratação ou credenciais externas e não estão no sistema: Radar de distribuição por CPF/CNPJ,
+busca por OAB em todos os tribunais, certificado A1 para processos em segredo de justiça, emissão de NFS-e e boletos,
+envio por WhatsApp e portal do cliente.
 
 ## Tecnologia
 
 Next.js 15 (React 19), TypeScript, Tailwind CSS, PostgreSQL com Prisma, NextAuth.
+
+## Implantação (nuvem ou rede local)
+
+Passo a passo em [`implantacao/PASSO-A-PASSO.md`](implantacao/PASSO-A-PASSO.md): Vercel + Supabase, ou servidor
+no escritório com Docker (`docker compose up -d --build`), com rotinas automáticas e backup diário.
 
 ## Como rodar localmente
 

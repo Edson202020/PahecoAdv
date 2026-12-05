@@ -17,7 +17,7 @@ export function Menu({ itens, nome, perfil }: { itens: Item[]; nome: string; per
 
   return (
     <>
-      <header className="flex items-center justify-between bg-marca-900 px-4 py-3 text-white md:hidden">
+      <header className="flex items-center justify-between bg-marca-900 px-4 py-3 text-white md:hidden print:hidden">
         <span className="flex items-center gap-2 font-semibold">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon-192.png" alt="" width={28} height={28} className="rounded" />
@@ -28,7 +28,7 @@ export function Menu({ itens, nome, perfil }: { itens: Item[]; nome: string; per
         </button>
       </header>
       <nav
-        className={`${aberto ? "block" : "hidden"} w-full shrink-0 bg-marca-900 text-white md:sticky md:top-0 md:block md:h-screen md:w-60`}
+        className={`${aberto ? "block" : "hidden"} print:hidden w-full shrink-0 bg-marca-900 text-white md:sticky md:top-0 md:block md:h-screen md:w-60`}
       >
         <div className="hidden items-center gap-3 px-5 py-6 md:flex">
           {/* eslint-disable-next-line @next/next/no-img-element */}

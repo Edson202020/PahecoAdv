@@ -1,0 +1,88 @@
+# Instalação no servidor do escritório: banco, sistema, rotinas automáticas e cópia de segurança diária.
+# Uso: copie implantacao/env.rede-local para .env, preencha e rode: docker compose up -d --build
+services:
+  banco:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gestao
+      POSTGRES_PASSWORD: ${SENHA_BANCO:?defina SENHA_BANCO no .env}
+      POSTGRES_DB: gestao
+    volumes:
+      - dados-banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gestao"]
+      interval: 5s
+      retries: 20
+    # Sem "ports": o banco não fica acessível pela rede, só pelo sistema.
+
+  sistema:
+    build: .
+    image: pachecos-gestao
+    restart: unless-stopped
+    depends_on:
+      banco:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://gestao:${SENHA_BANCO}@banco:5432/gestao
+      DIRECT_URL: postgresql://gestao:${SENHA_BANCO}@banco:5432/gestao
+      TZ: America/Sao_Paulo
+    ports:
+      - "3000:3000"
+
+  # Faz o papel do agendador da Vercel: DataJud às 6h e AASP às 8h (Brasília), dias úteis.
+  rotinas:
+    image: alpine:3.20
+    restart: unless-stopped
+    depends_on: [sistema]
+    environment:
+      CRON_SECRET: ${CRON_SECRET:-}
+    command:
+      - sh
+      - -c
+      - |
+        echo "0 9 * * 1-5 wget -q -O- --header \"Authorization: Bearer $$CRON_SECRET\" http://sistema:3000/api/cron/datajud" > /etc/crontabs/root
+        echo "0 11 * * 1-5 wget -q -O- --header \"Authorization: Bearer $$CRON_SECRET\" http://sistema:3000/api/cron/aasp" >> /etc/crontabs/root
+        exec crond -f -l 8
+
+  # Cópia de segurança diária do banco em ./backups (guarda os últimos 30 dias).
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    depends_on:
+      banco:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${SENHA_BANCO}
+    volumes:
+      - ./backups:/backups
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          pg_dump -h banco -U gestao -Fc gestao > /backups/gestao-$$(date +%Y-%m-%d).dump && echo "backup ok"
+          find /backups -name 'gestao-*.dump' -mtime +30 -delete
+          sleep 86400
+        done
+
+  # Uso único: importa o backup do Astrea (CSVs descompactados na pasta ./importar).
+  # Rode: docker compose run --rm importar
+  importar:
+    image: pachecos-gestao
+    profiles: ["importar"]
+    depends_on:
+      banco:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://gestao:${SENHA_BANCO}@banco:5432/gestao
+      DIRECT_URL: postgresql://gestao:${SENHA_BANCO}@banco:5432/gestao
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./importar:/importar:ro
+    command: ["sh", "-c", "npx prisma migrate deploy && npx tsx scripts/importar-astrea.ts /importar"]
+
+volumes:
+  dados-banco:

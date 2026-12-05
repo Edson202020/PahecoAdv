@@ -8,6 +8,8 @@
 // - Suspensão entre 20 de dezembro e 20 de janeiro (CPC, art. 220; CLT, art. 775-A).
 // - Vencimento em dia não útil é prorrogado para o primeiro dia útil seguinte
 //   (CPC, art. 224, § 1º).
+// - A contagem começa no primeiro dia útil seguinte ao da publicação (CPC, art. 224, § 3º),
+//   também nos prazos em dias corridos (no processo penal, Súmula 310 do STF).
 
 export type Contagem = "DIAS_UTEIS" | "DIAS_CORRIDOS";
 
@@ -65,8 +67,9 @@ export function calcularPrazo(entrada: EntradaPrazo): ResultadoPrazo {
   const publicacao = proximoDiaUtil(soData(entrada.disponibilizacao), feriados);
 
   // O prazo só conta em dias com expediente e fora do recesso.
+  // O primeiro dia contado é sempre dia útil; depois, em dias corridos, conta todos.
   const conta = (d: Date) =>
-    !emRecesso(d) && (entrada.contagem === "DIAS_CORRIDOS" || diaUtil(d, feriados));
+    !emRecesso(d) && (diaUtil(d, feriados) || (entrada.contagem === "DIAS_CORRIDOS" && inicio !== null));
 
   let atual = publicacao;
   let inicio: Date | null = null;
