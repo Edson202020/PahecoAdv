@@ -9,7 +9,10 @@ export type Permissao =
   | "clientes:editar"
   | "financeiro:ver"
   | "financeiro:editar"
-  | "usuarios:gerenciar";
+  | "usuarios:gerenciar"
+  | "atendimentos:editar"
+  | "leiloes:gerenciar"
+  | "certidoes:solicitar";
 
 const MATRIZ: Record<Perfil, Permissao[]> = {
   SOCIO: [
@@ -21,6 +24,9 @@ const MATRIZ: Record<Perfil, Permissao[]> = {
     "financeiro:ver",
     "financeiro:editar",
     "usuarios:gerenciar",
+    "atendimentos:editar",
+    "leiloes:gerenciar",
+    "certidoes:solicitar",
   ],
   ADVOGADO: [
     "processos:editar_proprios",
@@ -28,9 +34,19 @@ const MATRIZ: Record<Perfil, Permissao[]> = {
     "prazos:confirmar",
     "clientes:editar",
     "financeiro:ver",
+    "atendimentos:editar",
+    "leiloes:gerenciar",
+    "certidoes:solicitar",
   ],
-  ESTAGIARIO: ["prazos:criar"],
-  SECRETARIA: ["prazos:criar", "clientes:editar", "financeiro:ver", "financeiro:editar"],
+  ESTAGIARIO: ["prazos:criar", "certidoes:solicitar"],
+  SECRETARIA: [
+    "prazos:criar",
+    "clientes:editar",
+    "financeiro:ver",
+    "financeiro:editar",
+    "atendimentos:editar",
+    "certidoes:solicitar",
+  ],
 };
 
 export function pode(perfil: Perfil, permissao: Permissao): boolean {

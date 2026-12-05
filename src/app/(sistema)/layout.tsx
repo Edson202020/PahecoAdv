@@ -10,8 +10,12 @@ export default async function LayoutSistema({ children }: { children: React.Reac
     { href: "/publicacoes", rotulo: "Publicações" },
     { href: "/processos", rotulo: "Processos" },
     { href: "/clientes", rotulo: "Clientes" },
+    { href: "/atendimentos", rotulo: "Atendimentos" },
     { href: "/documentos", rotulo: "Documentos" },
+    ...(pode(usuario.perfil, "certidoes:solicitar") ? [{ href: "/certidoes", rotulo: "Certidões" }] : []),
+    ...(pode(usuario.perfil, "leiloes:gerenciar") ? [{ href: "/leiloes", rotulo: "Leilões" }] : []),
     ...(pode(usuario.perfil, "financeiro:ver") ? [{ href: "/financeiro", rotulo: "Financeiro" }] : []),
+    { href: "/relatorios", rotulo: "Relatórios" },
     ...(pode(usuario.perfil, "usuarios:gerenciar")
       ? [
           { href: "/usuarios", rotulo: "Usuários" },

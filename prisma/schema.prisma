@@ -123,6 +123,8 @@ model Usuario {
   publicacoes   Publicacao[]   @relation("ResponsavelPublicacao")
   atendimentos  Atendimento[]
   auditoria     RegistroAuditoria[]
+  leiloes       Leilao[]
+  pedidosCertidao PedidoCertidao[]
 }
 
 // Clientes e demais contatos (partes contrárias, testemunhas...): ehCliente distingue.
@@ -157,6 +159,8 @@ model Cliente {
   lancamentos  Lancamento[]
   faturas      Fatura[]
   documentos   Documento[]
+  leiloes      Leilao[]
+  pedidosCertidao PedidoCertidao[]
 
   @@index([nome])
 }
@@ -196,6 +200,7 @@ model Processo {
   honorarios   Honorario[]
   lancamentos  Lancamento[]
   documentos   Documento[]
+  leiloes      Leilao[]
 
   @@index([responsavelId])
 }
@@ -290,17 +295,35 @@ model Publicacao {
   @@index([tratada, dataDisponibilizacao])
 }
 
+enum EtapaAtendimento {
+  NOVO
+  TRIAGEM
+  REUNIAO
+  PROPOSTA
+  FECHADO
+  PERDIDO
+}
+
+// Funil de atendimento (CRM): do primeiro contato ao contrato fechado.
 model Atendimento {
   id          String   @id @default(cuid())
   clienteId   String?
   cliente     Cliente? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
   nomeContato String?
+  telefone    String?
+  email       String?
+  origem      String?  // WhatsApp, indicação, site, telefone...
+  etapa       EtapaAtendimento @default(NOVO)
+  motivoPerda String?
   data        DateTime
   assunto     String
   relato      String?
   usuarioId   String
   usuario     Usuario  @relation(fields: [usuarioId], references: [id])
   criadoEm    DateTime @default(now())
+  atualizadoEm DateTime @default(now()) @updatedAt
+
+  @@index([etapa])
 }
 
 model ContaBancaria {
@@ -431,4 +454,108 @@ model ModeloDocumento {
   conteudo     String
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
+}
+
+enum StatusLeilao {
+  EM_ANALISE
+  HABILITADO
+  ARREMATADO
+  VENDIDO
+  DESCARTADO
+}
+
+// Leilão de imóvel acompanhado pelo escritório, com a simulação de resultado.
+// A senha do arrematante no site do leiloeiro não é guardada aqui: use um cofre de senhas.
+model Leilao {
+  id              String       @id @default(cuid())
+  titulo          String
+  status          StatusLeilao @default(EM_ANALISE)
+  direitos        Boolean      @default(false) // true: leilão de direitos, não da propriedade plena
+  leiloeiro       String?
+  leiloeiroMatricula String?
+  site            String?
+  leiloeiroTelefone String?
+  leiloeiroEmail  String?
+  loginArrematante String?
+  tipoImovel      String?
+  matricula       String?
+  cartorio        String?
+  area            Decimal?     @db.Decimal(12, 2)
+  descricao       String?
+  endereco        String?
+  cidade          String?
+  uf              String?
+  cep             String?
+  ocupacao        String?      // SIM, NAO ou vazio
+  ocupante        String?
+  condicaoOcupante String?
+  valorAvaliacao  Decimal?     @db.Decimal(14, 2)
+  data1           DateTime?
+  minimo1         Decimal?     @db.Decimal(14, 2)
+  data2           DateTime?
+  minimo2         Decimal?     @db.Decimal(14, 2)
+  pagamento       String?
+  observacoes     String?
+  // Premissas da simulação (percentuais sobre o lance).
+  lance           Decimal?     @db.Decimal(14, 2)
+  comissaoPct     Decimal      @default(5) @db.Decimal(6, 3)
+  itbiPct         Decimal      @default(3) @db.Decimal(6, 3)
+  registroPct     Decimal      @default(1) @db.Decimal(6, 3)
+  imissaoPct      Decimal      @default(0) @db.Decimal(6, 3)
+  manutencaoMensal Decimal     @default(0) @db.Decimal(14, 2)
+  manutencaoMeses Int          @default(0)
+  vendaPrevista   Decimal?     @db.Decimal(14, 2)
+  despesaVendaPct Decimal      @default(0) @db.Decimal(6, 3)
+  irModo          String       @default("PF") // PF (alíquotas progressivas), MANUAL ou NENHUM
+  irPct           Decimal      @default(15) @db.Decimal(6, 3)
+  processoId      String?
+  processo        Processo?    @relation(fields: [processoId], references: [id], onDelete: SetNull)
+  clienteId       String?
+  cliente         Cliente?     @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  responsavelId   String
+  responsavel     Usuario      @relation(fields: [responsavelId], references: [id])
+  criadoEm        DateTime     @default(now())
+  atualizadoEm    DateTime     @updatedAt
+
+  @@index([status])
+}
+
+enum StatusCertidao {
+  PENDENTE
+  SOLICITADA
+  NEGATIVA
+  POSITIVA
+  INDISPONIVEL
+}
+
+// Pedido de certidões de uma pessoa ou empresa em vários órgãos.
+model PedidoCertidao {
+  id            String     @id @default(cuid())
+  tipo          TipoPessoa
+  nome          String
+  cpfCnpj       String
+  dados         Json?      // RG, nascimento, nome da mãe e do pai, endereço usados no pedido
+  finalidade    String?
+  clienteId     String?
+  cliente       Cliente?   @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  solicitanteId String
+  solicitante   Usuario    @relation(fields: [solicitanteId], references: [id])
+  criadoEm      DateTime   @default(now())
+
+  itens ItemCertidao[]
+}
+
+model ItemCertidao {
+  id          String         @id @default(cuid())
+  pedidoId    String
+  pedido      PedidoCertidao @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  orgao       String         // código do catálogo em src/lib/certidoes.ts
+  nome        String
+  status      StatusCertidao @default(PENDENTE)
+  protocolo   String?
+  validade    DateTime?      @db.Date
+  observacao  String?
+  atualizadoEm DateTime      @updatedAt
+
+  @@index([pedidoId])
 }

@@ -81,3 +81,20 @@ export function mascararCpfCnpj(valor: string | null | undefined): string {
   if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
   return valor ?? "";
 }
+
+const partesSP = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** Valor para um campo datetime-local, no horário de Brasília. */
+export function paraCampoDataHora(d: Date | null | undefined): string {
+  if (!d) return "";
+  const p = Object.fromEntries(partesSP.formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
