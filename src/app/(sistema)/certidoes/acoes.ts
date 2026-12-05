@@ -61,6 +61,9 @@ export async function criarPedido(_: EstadoForm, dados: FormData): Promise<Estad
   if (p.clienteId && dados.get("atualizarCliente") === "on") {
     const c = await db.cliente.findUnique({ where: { id: p.clienteId } });
     if (c) {
+      // O CPF/CNPJ é único: só preenche se nenhum outro cadastro já usa o mesmo número.
+      const doc = somenteDigitos(p.cpfCnpj);
+      const docLivre = !c.cpfCnpj && !(await db.cliente.findUnique({ where: { cpfCnpj: doc }, select: { id: true } }));
       await db.cliente.update({
         where: { id: c.id },
         data: {
@@ -69,7 +72,7 @@ export async function criarPedido(_: EstadoForm, dados: FormData): Promise<Estad
           nomePai: c.nomePai ?? p.pai,
           endereco: c.endereco ?? p.endereco,
           dataNascimento: c.dataNascimento ?? lerData(p.nascimento),
-          cpfCnpj: c.cpfCnpj ?? somenteDigitos(p.cpfCnpj),
+          ...(docLivre && { cpfCnpj: doc }),
         },
       });
       await registrar(usuario.id, "editar", "Cliente", c.id, { origem: "pedido de certidões" });

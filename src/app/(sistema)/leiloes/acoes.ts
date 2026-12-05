@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { exigir } from "@/lib/auth";
 import { registrar } from "@/lib/auditoria";
 import { lerNumero } from "@/lib/leilao";
-import { lerDataHora } from "@/lib/formatos";
+import { formatarMoeda, lerDataHora } from "@/lib/formatos";
 import type { EstadoForm } from "@/components/Formulario";
 
 const vazioParaNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
@@ -105,7 +105,7 @@ export async function lancarNaAgenda(id: string) {
       data: {
         tipo: "TAREFA",
         titulo,
-        descricao: [l.site && `Site do leiloeiro: ${l.site}`, l.minimo1 && rotulo.startsWith("1") && `Lance mínimo: R$ ${l.minimo1}`, l.minimo2 && rotulo.startsWith("2") && `Lance mínimo: R$ ${l.minimo2}`]
+        descricao: [l.site && `Site do leiloeiro: ${l.site}`, l.minimo1 && rotulo.startsWith("1") && `Lance mínimo: ${formatarMoeda(l.minimo1)}`, l.minimo2 && rotulo.startsWith("2") && `Lance mínimo: ${formatarMoeda(l.minimo2)}`]
           .filter(Boolean)
           .join("\n") || null,
         inicio,
