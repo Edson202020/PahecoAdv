@@ -107,6 +107,16 @@ Outros atalhos: `PARAR.bat` (desliga, os dados ficam) e `VER-MENSAGENS.bat` (par
 - Entre com o sócio, cadastre a equipe em **Usuários**, depois apague `ADMIN_SENHA` do `.env`.
 - O Wi-Fi de visitantes deve ser separado da rede do escritório.
 
+### 4.6.1 Atalho na área de trabalho e na barra de tarefas: `atalho\CRIAR-ATALHO.bat`
+- **No servidor:** dê dois cliques em `implantacao\windows\atalho\CRIAR-ATALHO.bat`. O endereço é lido do `.env`.
+- **Nos demais computadores:** copie a pasta `implantacao\windows\atalho` (pendrive ou pasta compartilhada),
+  dê dois cliques em `CRIAR-ATALHO.bat` e informe o IP do servidor (ex.: `192.168.0.10`).
+- O atalho **Sistema Pachecos** aparece na área de trabalho e no menu Iniciar, com o ícone do escritório, e abre
+  o sistema em janela própria (sem barra de endereço).
+- **Fixar na barra de tarefas** (o Windows não permite que um programa faça isso sozinho):
+  - Windows 11: menu Iniciar → procure *Sistema Pachecos* → botão direito → *Fixar na barra de tarefas*.
+  - Windows 10: botão direito no atalho da área de trabalho → *Fixar na barra de tarefas*.
+
 ### 4.7 Atualizar o sistema
 Baixe a versão nova por cima da pasta (mantendo o arquivo `.env` e as pastas `backups`) e dê dois
 cliques em `2-INSTALAR-OU-ATUALIZAR.bat`. Com Git instalado, o próprio atalho baixa a versão nova.
