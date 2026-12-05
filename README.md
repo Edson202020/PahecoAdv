@@ -36,6 +36,11 @@ envio por WhatsApp e portal do cliente.
 
 Next.js 15 (React 19), TypeScript, Tailwind CSS, PostgreSQL com Prisma, NextAuth.
 
+## Implantação (nuvem ou rede local)
+
+Passo a passo em [`implantacao/PASSO-A-PASSO.md`](implantacao/PASSO-A-PASSO.md): Vercel + Supabase, ou servidor
+no escritório com Docker (`docker compose up -d --build`), com rotinas automáticas e backup diário.
+
 ## Como rodar localmente
 
 ```bash
