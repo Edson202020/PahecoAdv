@@ -17,6 +17,7 @@ import {
   type StatusHonorario,
   type TipoCaso,
 } from "@prisma/client";
+import { normalizarModulos } from "../src/lib/modulos";
 import {
   areaProvavel,
   dataAstrea,
@@ -208,6 +209,13 @@ async function importarProcessos(linhas: Linha[], usuarios: Map<string, string>,
     });
   }
   await emLotes(dados, 500, (lote) => db.processo.createMany({ data: lote, skipDuplicates: true }));
+  // Quem é responsável por processo passa a ter os módulos Processos e Publicações.
+  for (const responsavelId of new Set(dados.map((d) => d.responsavelId))) {
+    const u = await db.usuario.findUnique({ where: { id: responsavelId }, select: { modulos: true } });
+    if (u && !u.modulos.includes("publicacoes")) {
+      await db.usuario.update({ where: { id: responsavelId }, data: { modulos: normalizarModulos([...u.modulos, "processos"]) } });
+    }
+  }
   const processos = new Map(
     (await db.processo.findMany({ where: { codigoAstrea: { not: null } }, select: { id: true, codigoAstrea: true } })).map(
       (p) => [p.codigoAstrea!, p.id],

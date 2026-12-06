@@ -49,3 +49,17 @@ describe("sistemas de IA", () => {
     expect(mensagemErroIA(e)).toContain("Chave recusada");
   });
 });
+
+import { linkNotebookValido, temApi } from "./ia";
+
+describe("NotebookLM", () => {
+  it("aceita só links https do NotebookLM e não responde pela API", async () => {
+    expect(linkNotebookValido("https://notebooklm.google.com/notebook/abc-123")).toBe(true);
+    expect(linkNotebookValido("https://notebooklm.cloud.google.com/global/notebook/x")).toBe(true);
+    expect(linkNotebookValido("http://notebooklm.google.com/notebook/abc")).toBe(false);
+    expect(linkNotebookValido("https://notebooklm.google.com.golpe.com/x")).toBe(false);
+    expect(linkNotebookValido("javascript:alert(1)")).toBe(false);
+    expect(temApi("NOTEBOOKLM")).toBe(false);
+    await expect(perguntarIA({ id: "n", nome: "NB", provedor: "NOTEBOOKLM", modelo: null, urlBase: null }, "S", "M")).rejects.toBeInstanceOf(ErroIA);
+  });
+});

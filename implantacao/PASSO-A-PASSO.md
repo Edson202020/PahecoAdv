@@ -150,6 +150,14 @@ Cada aparelho recebe um endereço privado; nenhum dado fica exposto na internet.
 8. Cadastre o **telefone de cada cliente**: é por ele que a mensagem cai na pasta certa.
 9. Envie uma mensagem de texto e um áudio de teste e confira a tela **Secretária (WhatsApp)**.
 
+## 6A. Módulos e termo de responsabilidade
+
+1. No primeiro acesso, o sócio abre **Configuração do escritório**, marca os módulos que o escritório usa e aceita o termo
+   de responsabilidade. Partes e clientes, Agenda, Financeiro e Secretária IA são fixos; Publicações acompanha Processos.
+2. Em **Usuários**, ao cadastrar ou alterar alguém, marque os módulos daquela pessoa (dentre os do escritório) e aceite o
+   termo. O sócio sempre vê todos os módulos do escritório.
+3. Ao cadastrar um processo, o responsável passa a ter Processos e Publicações automaticamente.
+
 ## 7A. Agentes especialistas (IA)
 
 1. Gere a chave mestra: `openssl rand -base64 32` e cadastre em `CHAVE_CRIPTOGRAFIA` (Vercel: *Settings → Environment
@@ -164,6 +172,9 @@ Cada aparelho recebe um endereço privado; nenhum dado fica exposto na internet.
 3. No sistema, em **Agentes especialistas → Sistemas de IA**, clique em *Conectar*. O sócio pode vincular ao
    **escritório** (todos usam); cada advogado pode vincular ao **próprio login** (só ele usa). Clique em *Testar*.
    Alternativa: a variável `ANTHROPIC_API_KEY` cria a conexão "Claude do escritório (servidor)".
+   **NotebookLM**: escolha "NotebookLM (Google)" e informe o link (não usa chave). Ele não tem API pública de consulta;
+   em cada pasta, vincule o caderno com os documentos e use "Preparar para o NotebookLM" para copiar as instruções do
+   agente e colar no chat do caderno.
 4. Em **Agentes especialistas**, cadastre os **padrões de redação**: o do escritório (sócio) e o seu, para todos os
    agentes ou para cada um.
 5. Abra um processo ou caso consultivo, marque o **núcleo** de agentes nas caixas de seleção e salve. Faça uma consulta

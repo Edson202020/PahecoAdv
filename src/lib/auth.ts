@@ -7,6 +7,7 @@ import type { Perfil } from "@prisma/client";
 import { db } from "./db";
 import { pode, type Permissao } from "./permissoes";
 import { registrar } from "./auditoria";
+import { modulosEfetivos } from "./modulos";
 
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt", maxAge: 8 * 60 * 60 },
@@ -50,15 +51,20 @@ export interface UsuarioSessao {
   id: string;
   nome: string;
   perfil: Perfil;
+  /** Módulos que este usuário vê (escritório e atribuições); ver src/lib/modulos.ts */
+  modulos: string[];
 }
 
 /** Usuário logado; redireciona para o login se não houver sessão ou se o acesso foi bloqueado. */
 export async function usuarioAtual(): Promise<UsuarioSessao> {
   const sessao = await getServerSession(authOptions);
   if (!sessao?.user?.id) redirect("/login");
-  const usuario = await db.usuario.findUnique({ where: { id: sessao.user.id } });
+  const [usuario, escritorio] = await Promise.all([
+    db.usuario.findUnique({ where: { id: sessao.user.id } }),
+    db.configuracaoEscritorio.findUnique({ where: { id: "escritorio" } }),
+  ]);
   if (!usuario?.ativo) redirect("/login");
-  return { id: usuario.id, nome: usuario.nome, perfil: usuario.perfil };
+  return { id: usuario.id, nome: usuario.nome, perfil: usuario.perfil, modulos: modulosEfetivos(escritorio?.modulos ?? null, usuario) };
 }
 
 export async function exigir(permissao: Permissao): Promise<UsuarioSessao> {

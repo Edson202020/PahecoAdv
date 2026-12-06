@@ -53,6 +53,13 @@ A especificação completa está no documento "Especificação do Sistema de Ges
   **Sistemas de IA**: Claude (Anthropic), ChatGPT (OpenAI), Gemini (Google) ou outro serviço com API no formato OpenAI,
   conectados pela chave de API vinculada ao login do advogado (só ele usa) ou ao escritório (todos usam). A chave fica
   cifrada no banco (AES-256-GCM) e não volta à tela. Na consulta, escolhe-se um ou vários sistemas para comparar.
+- Módulos e responsabilidade: na **Configuração do escritório** (sócio) e no cadastro de cada usuário, caixas de seleção
+  definem os módulos. Partes e clientes, Agenda, Financeiro e Secretária IA são **principais e não podem ser retirados**;
+  Publicações entra **automaticamente** com Processos e quando um processo é cadastrado para o responsável. O menu e o
+  acesso direto pelo endereço respeitam os módulos (e, além deles, as permissões do perfil). Todo cadastro de módulos,
+  usuários e sistemas de IA exige o aceite do **termo de responsabilidade pelas atribuições**, registrado com data e autor.
+- NotebookLM (Google): como não há API pública de consulta, cada pasta guarda o link do seu caderno e o sistema prepara as
+  instruções do agente (regras, padrões e dados da pasta) para colar no chat do caderno.
 - Relatórios: prazos por responsável, carteira por área e responsável, funil de atendimentos e, para quem tem
   acesso ao financeiro, recebido e pago nos últimos 6 meses (imprimível em PDF)
 

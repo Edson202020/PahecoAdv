@@ -5,8 +5,9 @@ import { db } from "@/lib/db";
 import { usuarioAtual } from "@/lib/auth";
 import { pode, podeEditarProcesso } from "@/lib/permissoes";
 import { registrar } from "@/lib/auditoria";
-import { TAREFAS_IA, agentePorId, filtrarAgentes } from "@/lib/agentes";
-import { carregarConexoes, contextoConsultivo, contextoProcesso, executarConsulta } from "@/lib/agentes-servidor";
+import { TAREFAS_IA, agentePorId, filtrarAgentes, promptAgente } from "@/lib/agentes";
+import { PROVEDORES, linkNotebookValido } from "@/lib/ia";
+import { carregarConexoes, contextoConsultivo, contextoProcesso, executarConsulta, padroesDe } from "@/lib/agentes-servidor";
 import type { EstadoForm } from "@/components/Formulario";
 
 export type Pasta = "processo" | "consultivo";
@@ -100,4 +101,55 @@ export async function excluirConsulta(consultaId: string) {
   await db.consultaIA.delete({ where: { id: consultaId } });
   await registrar(usuario.id, "excluir", "ConsultaIA", consultaId, {});
   revalidatePath(c.processoId ? `/processos/${c.processoId}` : `/consultivo/${c.consultivoId}`);
+}
+
+/** Link do caderno do NotebookLM que reúne os documentos desta pasta. */
+export async function salvarNotebookPasta(tipo: Pasta, id: string, _: EstadoForm, dados: FormData): Promise<EstadoForm> {
+  const usuario = await usuarioAtual();
+  const pasta = await carregar(tipo, id);
+  if (!pasta) return { erro: "Pasta não encontrada." };
+  if (!podeEditarProcesso(usuario.perfil, usuario.id, pasta.responsavelId)) return { erro: "Só o responsável pela pasta ou um sócio altera o caderno." };
+  const url = String(dados.get("notebookUrl") ?? "").trim();
+  if (url && !linkNotebookValido(url)) return { erro: "Informe o link do caderno (https://notebooklm.google.com/notebook/...)." };
+  const notebookUrl = url || null;
+  if (tipo === "processo") await db.processo.update({ where: { id }, data: { notebookUrl } });
+  else await db.consultivo.update({ where: { id }, data: { notebookUrl } });
+  await registrar(usuario.id, "notebooklm_pasta", tipo === "processo" ? "Processo" : "Consultivo", id, { definido: Boolean(notebookUrl) });
+  revalidatePath(caminho(tipo, id));
+  return { ok: notebookUrl ? "Caderno vinculado à pasta." : "Caderno desvinculado." };
+}
+
+export type EstadoNotebook = { erro?: string; texto?: string; url?: string };
+
+/**
+ * O NotebookLM não tem API de consulta: monta as instruções do agente (regras fixas, padrões do
+ * escritório e do advogado, dados da pasta e pedido) para colar no chat do caderno.
+ */
+export async function prepararNotebook(tipo: Pasta, id: string, _: EstadoNotebook, dados: FormData): Promise<EstadoNotebook> {
+  const usuario = await usuarioAtual();
+  if (!pode(usuario.perfil, "agentes:consultar")) return { erro: "Seu perfil não consulta os agentes." };
+  const pasta = tipo === "processo"
+    ? await db.processo.findUnique({ where: { id }, select: { agentes: true, notebookUrl: true } })
+    : await db.consultivo.findUnique({ where: { id }, select: { agentes: true, notebookUrl: true } });
+  if (!pasta) return { erro: "Pasta não encontrada." };
+  const a = agentePorId(String(dados.get("agente") ?? ""));
+  if (!a) return { erro: "Escolha o agente." };
+  const tarefa = String(dados.get("tarefa") ?? "");
+  if (!TAREFAS_IA.includes(tarefa)) return { erro: "Escolha a tarefa." };
+  const pergunta = String(dados.get("pergunta") ?? "").trim();
+  if (pergunta.length < 10) return { erro: "Descreva o pedido com um pouco mais de detalhe." };
+  const incluirDados = dados.get("incluirDados") === "1";
+  const contexto = incluirDados ? await (tipo === "processo" ? contextoProcesso(id) : contextoConsultivo(id)) : "";
+  const instrucoes = promptAgente(a, tarefa, pasta.agentes.length > 1 ? pasta.agentes : undefined, await padroesDe(usuario.id, a.id));
+  const texto =
+    `${instrucoes}\n\nUSO DAS FONTES DO CADERNO\nBaseie os fatos nas fontes carregadas neste caderno e indique de qual fonte vem cada fato. ` +
+    `Se uma informação não estiver nas fontes, escreva [PENDENTE: ...].\n\n` +
+    (contexto ? `<dados_da_pasta>\n${contexto}</dados_da_pasta>\n\n` : "") +
+    `<pedido_do_advogado>\n${pergunta}\n</pedido_do_advogado>`;
+  const conexao = await db.conexaoIA.findFirst({
+    where: { provedor: "NOTEBOOKLM", ativo: true, OR: [{ usuarioId: usuario.id }, { usuarioId: null }] },
+    orderBy: { usuarioId: { sort: "asc", nulls: "last" } },
+  });
+  await registrar(usuario.id, "preparar_notebooklm", tipo === "processo" ? "Processo" : "Consultivo", id, { agente: a.id, incluirDados });
+  return { texto, url: pasta.notebookUrl ?? conexao?.urlBase ?? PROVEDORES.NOTEBOOKLM.urlPadrao };
 }

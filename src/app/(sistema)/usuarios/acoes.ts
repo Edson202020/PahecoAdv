@@ -6,6 +6,7 @@ import { Perfil, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { exigir } from "@/lib/auth";
 import { registrar } from "@/lib/auditoria";
+import { VERSAO_TERMO, normalizarModulos } from "@/lib/modulos";
 import type { EstadoForm } from "@/components/Formulario";
 
 export async function criarUsuario(_: EstadoForm, dados: FormData): Promise<EstadoForm> {
@@ -18,17 +19,30 @@ export async function criarUsuario(_: EstadoForm, dados: FormData): Promise<Esta
   if (!nome || !email) return { erro: "Informe nome e e-mail." };
   if (senha.length < 10) return { erro: "A senha inicial deve ter ao menos 10 caracteres." };
   if (!Object.values(Perfil).includes(perfil)) return { erro: "Perfil inválido." };
+  if (dados.get("termo") !== "1") return { erro: "Para cadastrar, leia e aceite o termo de responsabilidade." };
+  const modulos = normalizarModulos(dados.getAll("modulos").map(String));
   try {
     const u = await db.usuario.create({
-      data: { nome, email, perfil, oab, senhaHash: await bcrypt.hash(senha, 12) },
+      data: { nome, email, perfil, oab, senhaHash: await bcrypt.hash(senha, 12), modulos, termoAceitoEm: new Date(), termoAceitoPorId: admin.id },
     });
-    await registrar(admin.id, "criar", "Usuario", u.id);
+    await registrar(admin.id, "criar", "Usuario", u.id, { modulos, termo: VERSAO_TERMO });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { erro: "E-mail já cadastrado." };
     throw e;
   }
   revalidatePath("/usuarios");
-  return {};
+  return { ok: "Usuário cadastrado." };
+}
+
+/** Altera os módulos do usuário (os principais ficam sempre). Exige novo aceite do termo. */
+export async function salvarModulosUsuario(id: string, _: EstadoForm, dados: FormData): Promise<EstadoForm> {
+  const admin = await exigir("usuarios:gerenciar");
+  if (dados.get("termo") !== "1") return { erro: "Para alterar as atribuições, leia e aceite o termo de responsabilidade." };
+  const modulos = normalizarModulos(dados.getAll("modulos").map(String));
+  await db.usuario.update({ where: { id }, data: { modulos, termoAceitoEm: new Date(), termoAceitoPorId: admin.id } });
+  await registrar(admin.id, "alterar_modulos", "Usuario", id, { modulos, termo: VERSAO_TERMO });
+  revalidatePath("/usuarios");
+  return { ok: "Módulos atualizados." };
 }
 
 export async function alternarAtivo(id: string) {

@@ -118,6 +118,11 @@ model Usuario {
   codigoAstrea String?  @unique
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
+  // Módulos opcionais habilitados (os principais valem sempre; ver src/lib/modulos.ts)
+  modulos          String[]  @default([])
+  // Termo de responsabilidade aceito por quem cadastrou ou alterou as atribuições deste usuário
+  termoAceitoEm    DateTime?
+  termoAceitoPorId String?
 
   processos        Processo[]          @relation("Responsavel")
   compromissos     Compromisso[]       @relation("ResponsavelCompromisso")
@@ -217,6 +222,7 @@ model Processo {
   apontamentos      Apontamento[]
   calculos          CalculoHonorarios[]
   agentes           String[]       @default([]) // núcleo de agentes de IA especialistas (ids de src/lib/agentes.ts)
+  notebookUrl       String? // caderno do NotebookLM com os documentos desta pasta
   consultasIA       ConsultaIA[]
 
   @@index([responsavelId])
@@ -685,6 +691,7 @@ model Consultivo {
   etapas       EtapaConsultivo[]
   calculos     CalculoHonorarios[]
   agentes      String[]            @default([]) // núcleo de agentes de IA especialistas
+  notebookUrl  String? // caderno do NotebookLM com os documentos desta pasta
   consultasIA  ConsultaIA[]
 
   @@index([status, responsavelId])
@@ -824,6 +831,7 @@ enum ProvedorIA {
   OPENAI // ChatGPT
   GEMINI // Google Gemini
   COMPATIVEL // outro serviço com API no formato OpenAI (ex.: DeepSeek, Mistral, Groq, Ollama)
+  NOTEBOOKLM // Google NotebookLM: sem API pública de consulta; guarda o link do caderno
 }
 
 // Conexão com um sistema de IA. usuarioId vazio = conexão do escritório (gerida pelo sócio);
@@ -834,13 +842,14 @@ model ConexaoIA {
   provedor     ProvedorIA
   modelo       String?
   urlBase      String?
-  chaveCifrada String
-  chaveFinal   String // últimos 4 caracteres, só para identificação
+  chaveCifrada String? // vazio no NotebookLM, que não usa chave
+  chaveFinal   String? // últimos 4 caracteres, só para identificação
   usuarioId    String?
   usuario      Usuario?   @relation("ConexaoIAUsuario", fields: [usuarioId], references: [id], onDelete: Cascade)
   ativo        Boolean    @default(true)
   padrao       Boolean    @default(false)
   criadoPorId  String
+  termoAceitoEm DateTime?
   criadoEm     DateTime   @default(now())
   atualizadoEm DateTime   @updatedAt
 
@@ -858,4 +867,13 @@ model PadraoAgente {
   atualizadoEm DateTime @updatedAt
 
   @@index([agente, usuarioId])
+}
+
+// Configuração do escritório (linha única, id "escritorio"): módulos contratados e termo de responsabilidade.
+model ConfiguracaoEscritorio {
+  id               String    @id @default("escritorio")
+  modulos          String[]  @default([])
+  termoAceitoEm    DateTime?
+  termoAceitoPorId String?
+  atualizadoEm     DateTime  @updatedAt
 }

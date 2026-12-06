@@ -10,6 +10,26 @@ export const PROVEDORES: Record<ProvedorIA, { nome: string; urlPadrao: string; m
   OPENAI: { nome: "ChatGPT (OpenAI)", urlPadrao: "https://api.openai.com/v1", modeloObrigatorio: true, ajuda: "Chave em platform.openai.com. Informe o modelo conforme a lista da sua conta." },
   GEMINI: { nome: "Gemini (Google)", urlPadrao: "https://generativelanguage.googleapis.com/v1beta", modeloObrigatorio: true, ajuda: "Chave no Google AI Studio. Informe o modelo conforme a lista da sua conta." },
   COMPATIVEL: { nome: "Outro (API no formato OpenAI)", urlPadrao: "", modeloObrigatorio: true, ajuda: "Informe o endereço da API (até /v1), o modelo e a chave do serviço." },
+  NOTEBOOKLM: {
+    nome: "NotebookLM (Google)",
+    urlPadrao: "https://notebooklm.google.com",
+    modeloObrigatorio: false,
+    ajuda:
+      "O NotebookLM não tem API pública de consulta: o sistema guarda o link do caderno e prepara as instruções do agente (com seus padrões e os dados da pasta) para colar no chat do caderno. Não usa chave.",
+  },
+};
+
+/** Provedores que respondem pela API dentro do sistema (o NotebookLM abre por link). */
+export const temApi = (p: ProvedorIA) => p !== "NOTEBOOKLM";
+
+/** Link de caderno do NotebookLM (pessoal ou empresarial). */
+export const linkNotebookValido = (url: string) => {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && /(^|\.)notebooklm\.(google|cloud\.google)\.com$/.test(u.hostname);
+  } catch {
+    return false;
+  }
 };
 
 export type Conexao = { id: string; nome: string; provedor: ProvedorIA; modelo: string | null; urlBase: string | null; chave?: string };
@@ -73,6 +93,8 @@ export async function perguntarIA(c: Conexao, sistema: string, mensagem: string)
       return perguntarOpenAI(c, sistema, mensagem);
     case "GEMINI":
       return perguntarGemini(c, sistema, mensagem);
+    case "NOTEBOOKLM":
+      throw new ErroIA("O NotebookLM não responde pela API: use \"Preparar para o NotebookLM\" na pasta.");
   }
 }
 

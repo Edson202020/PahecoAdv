@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { exigir, usuarioAtual } from "@/lib/auth";
 import { pode, podeEditarProcesso } from "@/lib/permissoes";
 import { registrar } from "@/lib/auditoria";
+import { incluirModuloPublicacoes } from "@/lib/modulos-servidor";
 import { lerData, lerNumero, normalizarCnj, normalizarTribunal } from "@/lib/formatos";
 import { tribunalDoCnj } from "@/lib/astrea";
 import { formatarHoras, lerHoras } from "@/lib/consultivo";
@@ -84,7 +85,8 @@ export async function criarProcesso(_: EstadoForm, dados: FormData): Promise<Est
   } catch (e) {
     return erroBanco(e);
   }
-  await registrar(usuario.id, "criar", "Processo", id);
+  const incluidos = await incluirModuloPublicacoes(lido.dados.responsavelId);
+  await registrar(usuario.id, "criar", "Processo", id, incluidos.length ? { moduloPublicacoesIncluido: incluidos } : undefined);
   redirect(`/processos/${id}`);
 }
 

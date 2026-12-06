@@ -360,6 +360,7 @@ export default async function DetalheConsultivo({ params }: { params: Promise<{ 
         area={caso.area}
         dica={[caso.tipoServico, caso.titulo].join(" ")}
         agentes={caso.agentes}
+        notebookUrl={caso.notebookUrl}
         podeEditar={podeEditar}
         usuario={usuario}
       />

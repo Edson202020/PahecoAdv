@@ -3,7 +3,7 @@ import { AREAS, STATUS_PROCESSO } from "@/lib/rotulos";
 import { STATUS_CONSULTIVO } from "@/lib/consultivo";
 import { formatarData, formatarQuando, formatarMoeda } from "@/lib/formatos";
 import { TODOS_AGENTES, agentePorId, promptAgente, promptCoordenador, type Padroes } from "@/lib/agentes";
-import { CONEXAO_SERVIDOR, conexaoServidor, mensagemErroIA, perguntarIA, type Conexao } from "@/lib/ia";
+import { CONEXAO_SERVIDOR, conexaoServidor, mensagemErroIA, perguntarIA, temApi, type Conexao } from "@/lib/ia";
 import { decifrar } from "@/lib/cripto";
 
 // Monta o contexto da pasta e executa a consulta aos agentes (individual ou reunião do núcleo).
@@ -73,7 +73,7 @@ export async function contextoConsultivo(id: string): Promise<string> {
 /** Conexões de IA que o usuário pode usar: as dele, as do escritório e a do servidor. A pessoal padrão vem primeiro. */
 export async function conexoesDisponiveis(usuarioId: string): Promise<(Conexao & { pessoal: boolean; padrao: boolean })[]> {
   const lista = await db.conexaoIA.findMany({
-    where: { ativo: true, OR: [{ usuarioId }, { usuarioId: null }] },
+    where: { ativo: true, provedor: { not: "NOTEBOOKLM" }, OR: [{ usuarioId }, { usuarioId: null }] },
     select: { id: true, nome: true, provedor: true, modelo: true, urlBase: true, usuarioId: true, padrao: true },
     orderBy: [{ padrao: "desc" }, { nome: "asc" }],
   });
@@ -94,7 +94,9 @@ export async function carregarConexoes(ids: string[], usuarioId: string): Promis
       continue;
     }
     const c = await db.conexaoIA.findFirst({ where: { id, ativo: true, OR: [{ usuarioId }, { usuarioId: null }] } });
-    if (c) out.push({ id: c.id, nome: c.nome, provedor: c.provedor, modelo: c.modelo, urlBase: c.urlBase, chave: decifrar(c.chaveCifrada) });
+    if (c?.chaveCifrada && temApi(c.provedor)) {
+      out.push({ id: c.id, nome: c.nome, provedor: c.provedor, modelo: c.modelo, urlBase: c.urlBase, chave: decifrar(c.chaveCifrada) });
+    }
   }
   return out;
 }

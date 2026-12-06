@@ -3,20 +3,29 @@ import { exigir } from "@/lib/auth";
 import { NOMES_PERFIL } from "@/lib/permissoes";
 import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
-import { alterarPerfil, alternarAtivo, criarUsuario, redefinirSenha } from "./acoes";
+import { SeletorModulos } from "@/components/SeletorModulos";
+import { AvisoResponsabilidade } from "@/components/AvisoResponsabilidade";
+import { MODULOS, OPCIONAIS, modulosEfetivos, moduloPorId } from "@/lib/modulos";
+import { formatarDataHora } from "@/lib/formatos";
+import { alterarPerfil, alternarAtivo, criarUsuario, redefinirSenha, salvarModulosUsuario } from "./acoes";
 
 export default async function PaginaUsuarios() {
   const admin = await exigir("usuarios:gerenciar");
-  const usuarios = await db.usuario.findMany({ orderBy: { nome: "asc" } });
+  const [usuarios, cfg] = await Promise.all([
+    db.usuario.findMany({ orderBy: { nome: "asc" } }),
+    db.configuracaoEscritorio.findUnique({ where: { id: "escritorio" } }),
+  ]);
+  const doEscritorio = cfg?.modulos ?? MODULOS.map((m) => m.id);
+  const nomeDe = (id: string | null) => usuarios.find((u) => u.id === id)?.nome;
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-5xl space-y-6">
       <h1 className="text-2xl font-semibold">Usuários</h1>
       <div className="cartao overflow-x-auto p-0">
         <table className="tabela">
           <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil e OAB</th><th>Situação</th><th>Senha</th></tr></thead>
           <tbody>
-            {usuarios.map((u) => (
+            {usuarios.map((u) => [
               <tr key={u.id}>
                 <td>{u.nome}</td>
                 <td>{u.email}</td>
@@ -44,8 +53,24 @@ export default async function PaginaUsuarios() {
                     <BotaoEnviar>Trocar</BotaoEnviar>
                   </Formulario>
                 </td>
-              </tr>
-            ))}
+              </tr>,
+              <tr key={u.id + "-modulos"}>
+                <td colSpan={5} className="pt-0">
+                  <details>
+                    <summary className="cursor-pointer text-xs text-slate-600">
+                      Módulos: {modulosEfetivos(cfg?.modulos ?? null, u).map((m) => moduloPorId(m)?.nome).join(", ")}
+                      {u.perfil === "SOCIO" && " (sócio vê todos os do escritório)"}
+                      {u.termoAceitoEm && ` · termo aceito em ${formatarDataHora(u.termoAceitoEm)}${nomeDe(u.termoAceitoPorId) ? ` por ${nomeDe(u.termoAceitoPorId)}` : ""}`}
+                    </summary>
+                    <Formulario acao={salvarModulosUsuario.bind(null, u.id)} className="mt-2 space-y-3">
+                      <SeletorModulos marcados={u.modulos.filter((m) => OPCIONAIS.includes(m))} disponiveis={doEscritorio} />
+                      <AvisoResponsabilidade />
+                      <BotaoEnviar>Salvar módulos</BotaoEnviar>
+                    </Formulario>
+                  </details>
+                </td>
+              </tr>,
+            ])}
           </tbody>
         </table>
       </div>
@@ -63,6 +88,8 @@ export default async function PaginaUsuarios() {
           <div><label className="rotulo" htmlFor="oab">OAB (se advogado)</label><input id="oab" name="oab" placeholder="SP 000.000" className="campo" /></div>
           <div><label className="rotulo" htmlFor="senha">Senha inicial (mín. 10 caracteres)</label><input id="senha" name="senha" type="password" required className="campo" /></div>
         </div>
+        <SeletorModulos marcados={OPCIONAIS.filter((m) => doEscritorio.includes(m))} disponiveis={doEscritorio} />
+        <AvisoResponsabilidade />
         <BotaoEnviar>Cadastrar usuário</BotaoEnviar>
       </Formulario>
     </div>

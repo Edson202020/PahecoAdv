@@ -6,7 +6,8 @@ import { conexoesDisponiveis } from "@/lib/agentes-servidor";
 import { pode } from "@/lib/permissoes";
 import { formatarDataHora } from "@/lib/formatos";
 import type { AreaDireito, Perfil } from "@prisma/client";
-import { consultarNucleo, excluirConsulta, salvarNucleo, type Pasta } from "@/app/(sistema)/agentes/acoes";
+import { consultarNucleo, excluirConsulta, prepararNotebook, salvarNotebookPasta, salvarNucleo, type Pasta } from "@/app/(sistema)/agentes/acoes";
+import { PainelNotebookLM } from "./PainelNotebookLM";
 import { Formulario } from "./Formulario";
 import { BotaoEnviar } from "./BotaoEnviar";
 import { BotaoConfirmar } from "./BotaoConfirmar";
@@ -22,6 +23,7 @@ export async function PainelAgentes({
   area,
   dica,
   agentes,
+  notebookUrl,
   podeEditar,
   usuario,
 }: {
@@ -30,6 +32,7 @@ export async function PainelAgentes({
   area: AreaDireito;
   dica?: string | null;
   agentes: string[];
+  notebookUrl?: string | null;
   podeEditar: boolean;
   usuario: { id: string; perfil: Perfil };
 }) {
@@ -106,6 +109,34 @@ export async function PainelAgentes({
             </p>
           )}
         </div>
+      )}
+
+      {podeConsultar && (
+        <details className="border-t pt-4" open={Boolean(notebookUrl)}>
+          <summary className="cursor-pointer font-medium">NotebookLM {notebookUrl && <span className="ml-1 rounded bg-blue-100 px-1 text-xs text-blue-800">caderno vinculado</span>}</summary>
+          <p className="mt-1 text-xs text-slate-500">
+            O NotebookLM não tem API de consulta. Vincule aqui o caderno com os documentos da pasta; o sistema prepara as instruções do
+            agente, com os padrões cadastrados e os dados da pasta, para você colar no chat do caderno.
+          </p>
+          {podeEditar ? (
+            <Formulario acao={salvarNotebookPasta.bind(null, tipo, id)} className="mt-2 flex flex-wrap items-end gap-2">
+              <label className="block flex-1">
+                <span className="rotulo">Link do caderno desta pasta</span>
+                <input name="notebookUrl" className="campo" defaultValue={notebookUrl ?? ""} placeholder="https://notebooklm.google.com/notebook/..." />
+              </label>
+              <BotaoEnviar>Salvar link</BotaoEnviar>
+            </Formulario>
+          ) : (
+            notebookUrl && <a href={notebookUrl} target="_blank" rel="noopener noreferrer" className="link text-sm">Abrir caderno</a>
+          )}
+          <div className="mt-3">
+            <PainelNotebookLM
+              acao={prepararNotebook.bind(null, tipo, id)}
+              agentes={[...nucleo, ...AGENTES.filter((a) => !agentes.includes(a.id)).map((a) => ({ id: a.id, nome: a.nome }))]}
+              tarefas={TAREFAS_IA}
+            />
+          </div>
+        </details>
       )}
 
       <div className="border-t pt-4">

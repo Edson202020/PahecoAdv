@@ -7,7 +7,8 @@ import { usuarioAtual } from "@/lib/auth";
 import { pode } from "@/lib/permissoes";
 import { registrar } from "@/lib/auditoria";
 import { cifrar, decifrar, finalDaChave } from "@/lib/cripto";
-import { PROVEDORES, mensagemErroIA, perguntarIA } from "@/lib/ia";
+import { PROVEDORES, linkNotebookValido, mensagemErroIA, perguntarIA } from "@/lib/ia";
+import { VERSAO_TERMO } from "@/lib/modulos";
 import { TODOS_AGENTES, agentePorId } from "@/lib/agentes";
 import type { EstadoForm } from "@/components/Formulario";
 
@@ -51,6 +52,18 @@ export async function salvarConexao(_: EstadoForm, dados: FormData): Promise<Est
   const modelo = texto(dados.get("modelo")) || null;
   const urlBase = texto(dados.get("urlBase")) || null;
   const chave = texto(dados.get("chave"));
+  if (dados.get("termo") !== "1") return { erro: "Para conectar, leia e aceite o termo de responsabilidade." };
+  const notebook = provedor === "NOTEBOOKLM";
+  if (notebook) {
+    const link = urlBase || PROVEDORES.NOTEBOOKLM.urlPadrao;
+    if (!linkNotebookValido(link)) return { erro: "Informe o link do NotebookLM (https://notebooklm.google.com/...)." };
+    const c = await db.conexaoIA.create({
+      data: { nome, provedor, urlBase: link, usuarioId: d.usuarioId, padrao: false, criadoPorId: d.usuario.id, termoAceitoEm: new Date() },
+    });
+    await registrar(d.usuario.id, "criar", "ConexaoIA", c.id, { provedor, escopo: d.usuarioId ? "pessoal" : "escritorio", termo: VERSAO_TERMO });
+    revalidar();
+    return { ok: `NotebookLM "${nome}" vinculado. Nas pastas, use "Preparar para o NotebookLM".` };
+  }
   if (PROVEDORES[provedor].modeloObrigatorio && !modelo) return { erro: "Informe o modelo." };
   if (provedor === "COMPATIVEL" && !urlBase) return { erro: "Informe o endereço da API." };
   if (urlBase && !/^https:\/\//.test(urlBase) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(urlBase + "/")) {
@@ -60,9 +73,9 @@ export async function salvarConexao(_: EstadoForm, dados: FormData): Promise<Est
   const padrao = dados.get("padrao") === "1";
   if (padrao) await db.conexaoIA.updateMany({ where: { usuarioId: d.usuarioId }, data: { padrao: false } });
   const c = await db.conexaoIA.create({
-    data: { nome, provedor, modelo, urlBase, chaveCifrada: cifrar(chave), chaveFinal: finalDaChave(chave), usuarioId: d.usuarioId, padrao, criadoPorId: d.usuario.id },
+    data: { nome, provedor, modelo, urlBase, chaveCifrada: cifrar(chave), chaveFinal: finalDaChave(chave), usuarioId: d.usuarioId, padrao, criadoPorId: d.usuario.id, termoAceitoEm: new Date() },
   });
-  await registrar(d.usuario.id, "criar", "ConexaoIA", c.id, { provedor, escopo: d.usuarioId ? "pessoal" : "escritorio" });
+  await registrar(d.usuario.id, "criar", "ConexaoIA", c.id, { provedor, escopo: d.usuarioId ? "pessoal" : "escritorio", termo: VERSAO_TERMO });
   revalidar();
   return { ok: `Conexão "${nome}" cadastrada. Use "Testar" para conferir.` };
 }
@@ -70,9 +83,13 @@ export async function salvarConexao(_: EstadoForm, dados: FormData): Promise<Est
 export async function testarConexao(conexaoId: string): Promise<EstadoForm> {
   const m = await podeMexer(conexaoId);
   if (!m) return { erro: "Conexão não encontrada." };
+  if (m.c.provedor === "NOTEBOOKLM" || !m.c.chaveCifrada) {
+    return { ok: "O NotebookLM não tem API de consulta: o link abre o caderno, e as pastas preparam as instruções para colar nele." };
+  }
+  const chaveCifrada = m.c.chaveCifrada;
   try {
     const r = await perguntarIA(
-      { id: m.c.id, nome: m.c.nome, provedor: m.c.provedor, modelo: m.c.modelo, urlBase: m.c.urlBase, chave: decifrar(m.c.chaveCifrada) },
+      { id: m.c.id, nome: m.c.nome, provedor: m.c.provedor, modelo: m.c.modelo, urlBase: m.c.urlBase, chave: decifrar(chaveCifrada) },
       "Responda apenas com a palavra OK.",
       "Teste de conexão.",
     );
@@ -92,7 +109,7 @@ export async function alternarConexao(conexaoId: string) {
 
 export async function tornarPadrao(conexaoId: string) {
   const m = await podeMexer(conexaoId);
-  if (!m) return;
+  if (!m || m.c.provedor === "NOTEBOOKLM") return;
   await db.$transaction([
     db.conexaoIA.updateMany({ where: { usuarioId: m.c.usuarioId }, data: { padrao: false } }),
     db.conexaoIA.update({ where: { id: conexaoId }, data: { padrao: true, ativo: true } }),

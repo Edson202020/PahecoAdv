@@ -29,7 +29,7 @@ export default async function SistemasIA() {
         <Link href="/agentes" className="link text-sm">Agentes especialistas</Link>
         <h1 className="text-2xl font-semibold">Sistemas de IA</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Conecte os sistemas que os agentes podem usar: Claude, ChatGPT, Gemini ou outro serviço com API no formato OpenAI.
+          Conecte os sistemas que os agentes podem usar: Claude, ChatGPT, Gemini, NotebookLM ou outro serviço com API no formato OpenAI.
           A conexão fica vinculada ao <strong>seu login</strong> (só você usa, com a sua chave e a sua conta) ou ao{" "}
           <strong>escritório</strong> (cadastrada pelo sócio, disponível a todos). Na consulta você escolhe um ou vários sistemas
           e pode comparar as respostas.
@@ -53,8 +53,8 @@ export default async function SistemasIA() {
                 <tr key={c.id}>
                   <td>{c.nome}{c.padrao && <span className="ml-1 rounded bg-blue-100 px-1 text-xs text-blue-800">padrão</span>}</td>
                   <td>{PROVEDORES[c.provedor].nome}</td>
-                  <td className="text-xs">{c.modelo ?? "padrão"}{c.urlBase && <div className="text-slate-500">{c.urlBase}</div>}</td>
-                  <td className="text-xs">final {c.chaveFinal}<div className="text-slate-500">{formatarData(c.criadoEm)}</div></td>
+                  <td className="text-xs">{c.provedor === "NOTEBOOKLM" ? "" : (c.modelo ?? "padrão")}{c.urlBase && <div className="text-slate-500">{c.urlBase}</div>}</td>
+                  <td className="text-xs">{c.chaveFinal ? `final ${c.chaveFinal}` : "sem chave (link)"}<div className="text-slate-500">{formatarData(c.criadoEm)}</div></td>
                   <td>{c.ativo ? "ativa" : "desativada"}</td>
                   <td className="space-y-1 text-xs">
                     {g.edita && (
@@ -63,7 +63,7 @@ export default async function SistemasIA() {
                           <button type="submit" className="link">Testar</button>
                         </Formulario>
                         <div className="flex gap-2">
-                          {!c.padrao && <form action={tornarPadrao.bind(null, c.id)}><button className="link">Tornar padrão</button></form>}
+                          {!c.padrao && c.provedor !== "NOTEBOOKLM" && <form action={tornarPadrao.bind(null, c.id)}><button className="link">Tornar padrão</button></form>}
                           <form action={alternarConexao.bind(null, c.id)}><button className="link">{c.ativo ? "Desativar" : "Ativar"}</button></form>
                           <form action={excluirConexao.bind(null, c.id)}><BotaoConfirmar mensagem="Excluir esta conexão e a chave guardada?" className="text-red-700 hover:underline">Excluir</BotaoConfirmar></form>
                         </div>

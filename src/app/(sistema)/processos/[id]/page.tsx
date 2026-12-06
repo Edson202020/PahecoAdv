@@ -224,6 +224,7 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
         area={processo.area}
         dica={[processo.tipoAcao, processo.titulo].filter(Boolean).join(" ")}
         agentes={processo.agentes}
+        notebookUrl={processo.notebookUrl}
         podeEditar={podeEditar}
         usuario={usuario}
       />

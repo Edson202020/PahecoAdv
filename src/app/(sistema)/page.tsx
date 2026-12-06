@@ -7,6 +7,7 @@ import { ListaCompromissos } from "@/components/ListaCompromissos";
 
 export default async function Painel() {
   const usuario = await usuarioAtual();
+  const configurar = pode(usuario.perfil, "usuarios:gerenciar") && !(await db.configuracaoEscritorio.findUnique({ where: { id: "escritorio" } }));
   const [{ atrasados, deHoje, proximos }, processosAtivos, aConfirmar, publicacoes] = await Promise.all([
     agendaPendente({ responsavelId: usuario.id, dias: 7 }),
     db.processo.count({ where: { status: "ATIVO", responsavelId: usuario.id } }),
@@ -24,6 +25,12 @@ export default async function Painel() {
 
   return (
     <div className="max-w-5xl space-y-6">
+      {configurar && (
+        <p className="rounded border-l-4 border-amber-500 bg-amber-50 p-3 text-sm text-amber-900">
+          Conclua a <Link href="/configuracoes" className="link">Configuração do escritório</Link>: escolha os módulos e aceite o termo de
+          responsabilidade pelas atribuições.
+        </p>
+      )}
       <h1 className="text-2xl font-semibold">Olá, {usuario.nome.split(" ")[0]}</h1>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {numeros.map((n) => (
