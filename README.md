@@ -58,7 +58,7 @@ A especificação completa está no documento "Especificação do Sistema de Ges
   Advogados elaboram; o sócio ou o financeiro registra a aprovação.
 - Agentes especialistas (IA): 20 agentes por área (civil, trabalhista, previdenciário, tributário, família, holding,
   penal, consumidor, imobiliário e outras), cada um com as leis oficiais no Planalto e os portais de jurisprudência
-  do STF, STJ, TST e TJSP. Em cada processo e caso consultivo, **caixas de seleção definem o núcleo** de agentes da
+  do STF, STJ, TST e TJSP. Em cada processo e caso consultivo, **uma lista de áreas com rolagem define o núcleo** de agentes da
   pasta (vêm sugeridas pela área). Dá para consultar um agente ou fazer a **reunião do núcleo**: os especialistas
   analisam em paralelo e um coordenador consolida convergências, divergências, estratégia, pendências e pontos a
   conferir. Os dados cadastrados da pasta podem ir junto (sem CPF, RG, endereço ou contatos), e cada consulta fica

@@ -97,7 +97,7 @@ export const filtrarAgentes = (ids: Iterable<string>) => {
   return AGENTES.filter((a) => s.has(a.id)).map((a) => a.id);
 };
 
-/** Núcleo sugerido pela área do processo ou do caso (o advogado ajusta nas caixas de seleção). */
+/** Núcleo sugerido pela área do processo ou do caso (o advogado ajusta na lista de áreas). */
 export function sugerirNucleo(area: AreaDireito, extra?: string | null): string[] {
   const base: Record<AreaDireito, string[]> = {
     TRABALHISTA: ["trab"],

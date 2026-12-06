@@ -203,7 +203,7 @@ Cada aparelho recebe um endereço privado; nenhum dado fica exposto na internet.
    agente e colar no chat do caderno.
 4. Em **Agentes especialistas**, cadastre os **padrões de redação**: o do escritório (sócio) e o seu, para todos os
    agentes ou para cada um.
-5. Abra um processo ou caso consultivo, marque o **núcleo** de agentes nas caixas de seleção e salve. Faça uma consulta
+5. Abra um processo ou caso consultivo, marque as áreas do **núcleo** de agentes na lista com rolagem (há um filtro no topo) e salve. Faça uma consulta
    de teste. A reunião do núcleo pode levar alguns minutos (na Vercel, o plano precisa permitir funções de até 300 s).
 6. No Claude, se o modelo recusar uma consulta, a Anthropic tenta automaticamente os modelos de reserva dela.
 

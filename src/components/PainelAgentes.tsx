@@ -13,6 +13,7 @@ import { BotaoEnviar } from "./BotaoEnviar";
 import { BotaoConfirmar } from "./BotaoConfirmar";
 import { FormConsultaAgentes } from "./FormConsultaAgentes";
 import { TextoIA } from "./TextoIA";
+import { ListaRolagem } from "./ListaRolagem";
 
 type Parecer = { agente: string; sistema?: string; texto: string; erro?: string };
 
@@ -66,18 +67,17 @@ export async function PainelAgentes({
       <div>
         <h3 className="font-medium">Núcleo da pasta</h3>
         {!agentes.length && (
-          <p className="text-sm text-slate-600">Nenhum agente vinculado ainda. As caixas abaixo vêm marcadas com a sugestão pela área; confirme e salve.</p>
+          <p className="text-sm text-slate-600">Nenhum agente vinculado ainda. A lista abaixo vem marcada com a sugestão pela área; clique nas áreas para marcar ou desmarcar e salve.</p>
         )}
         {podeEditar ? (
           <Formulario acao={salvarNucleo.bind(null, tipo, id)} className="mt-2 space-y-3">
-            <div className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
-              {AGENTES.map((a) => (
-                <label key={a.id} className="flex items-start gap-2" title={a.foco}>
-                  <input type="checkbox" name="agentes" value={a.id} defaultChecked={marcados.has(a.id)} className="mt-1" />
-                  <span>{a.nome}{sugestao.includes(a.id) && <span className="ml-1 text-xs text-slate-500">(sugerido)</span>}</span>
-                </label>
-              ))}
-            </div>
+            <ListaRolagem
+              nome="agentes"
+              rotulo="Áreas do núcleo de agentes"
+              filtro="Filtrar áreas"
+              itens={AGENTES.map((a) => ({ id: a.id, nome: a.nome, detalhe: a.foco, destaque: sugestao.includes(a.id) ? "sugerido" : undefined }))}
+              marcados={[...marcados]}
+            />
             <BotaoEnviar>Salvar núcleo</BotaoEnviar>
           </Formulario>
         ) : (
