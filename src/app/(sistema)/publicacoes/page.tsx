@@ -6,6 +6,7 @@ import { listarUsuariosAtivos } from "@/lib/consultas";
 import { formatarData } from "@/lib/formatos";
 import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
+import { PainelConsultas } from "./PainelConsultas";
 import { descartar, distribuir, marcarTratada, reabrir, vincular, vincularAutomaticamente } from "./acoes";
 
 const POR_PAGINA = 30;
@@ -67,6 +68,7 @@ export default async function PaginaPublicacoes({
           <button className="botao-secundario">Vincular aos processos pelo número</button>
         </form>
       </div>
+      <PainelConsultas />
       <nav className="flex gap-1 border-b border-slate-200">
         {(Object.keys(ABAS) as Aba[]).map((a) => (
           <Link

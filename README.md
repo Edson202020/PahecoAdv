@@ -61,7 +61,14 @@ Carnaval, Corpus Christi, feriados municipais e suspensões de cada tribunal dev
 - **DataJud (CNJ)**: `npm run sincronizar:datajud` busca novos movimentos de todos os processos ativos com número CNJ
   e grava como andamentos. Exige `DATAJUD_API_KEY`. Na hospedagem, um agendador chama `POST /api/cron/datajud`
   com o cabeçalho `Authorization: Bearer <CRON_SECRET>`.
-- **AASP**: intimações do dia buscadas pela API de Intimações (`/api/cron/aasp`, dias úteis às 8h de Brasília) ou com `npm run sincronizar:aasp -- AAAA-MM-DD`. Defina `AASP_API_KEY`. Os nomes dos campos de cada intimação ainda devem ser conferidos com a documentação técnica da AASP.
+- **Consultas automáticas às 6h, 11h e 15h (Brasília), dias úteis**: `/api/cron/publicacoes/06`, `/11` e `/15`
+  consultam o **DJEN** (CNJ) pelas OABs dos sócios e advogados ativos (e as de `PUBLICACOES_OABS`) e a **AASP**
+  (se houver `AASP_API_KEY`). Desde 29/11/2024 os atos judiciais do **STJ** são publicados no DJEN, então entram
+  pela mesma consulta. Cada execução fica registrada no painel "Consultas automáticas" da tela Publicações,
+  que também tem o botão "Consultar agora". O **DJe do STF** e o **Diário Eletrônico da OAB** não têm API
+  pública conhecida: o painel mostra o link do portal oficial para conferência manual.
+  O endereço e os campos da API do DJEN devem ser conferidos com a documentação do CNJ (`DJEN_API_URL` permite trocar).
+  Os nomes dos campos da AASP também ainda devem ser conferidos com a documentação técnica da AASP.
 
 ## Importar o backup do Astrea
 

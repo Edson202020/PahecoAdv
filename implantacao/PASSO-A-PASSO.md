@@ -90,7 +90,7 @@ docker compose up -d --build
 A primeira vez leva alguns minutos. Isso liga quatro partes, que voltam sozinhas se o computador reiniciar:
 - **banco**: PostgreSQL, sem acesso pela rede (só o sistema conversa com ele);
 - **sistema**: a aplicação, na porta 3000;
-- **rotinas**: busca andamentos do DataJud (6h) e intimações da AASP (8h) em dias úteis, se as chaves estiverem no `.env`;
+- **rotinas**: em dias úteis, busca andamentos do DataJud (6h) e publicações do DJEN, inclusive STJ, e da AASP às 6h, 11h e 15h;
 - **backup**: cópia diária do banco na pasta `backups/` (mantém 30 dias).
 
 ### 4.6 Acessar

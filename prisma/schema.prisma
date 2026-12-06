@@ -295,6 +295,20 @@ model Publicacao {
   @@index([tratada, dataDisponibilizacao])
 }
 
+/// Registro de cada consulta automática de publicações (DJEN, AASP), para conferência na tela.
+model ConsultaPublicacao {
+  id          String   @id @default(cuid())
+  fonte       String
+  horario     String?
+  status      String
+  recebidas   Int      @default(0)
+  novas       Int      @default(0)
+  mensagem    String?
+  executadaEm DateTime @default(now())
+
+  @@index([executadaEm])
+}
+
 enum EtapaAtendimento {
   NOVO
   TRIAGEM

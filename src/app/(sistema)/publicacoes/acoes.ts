@@ -6,6 +6,7 @@ import { exigir } from "@/lib/auth";
 import { registrar } from "@/lib/auditoria";
 import { normalizarCnj } from "@/lib/formatos";
 import { vincularPorNumero } from "@/lib/publicacoes";
+import { executarConsultas } from "@/lib/rotina-publicacoes";
 import type { EstadoForm } from "@/components/Formulario";
 
 async function alterar(id: string, acao: string, data: { tratada?: boolean; descartada?: boolean }) {
@@ -52,5 +53,14 @@ export async function vincularAutomaticamente() {
   const usuario = await exigir("prazos:criar");
   const n = await vincularPorNumero();
   await registrar(usuario.id, "vincular_automatico", "Publicacao", undefined, { quantidade: n });
+  revalidatePath("/publicacoes");
+}
+
+export async function consultarAgora() {
+  const usuario = await exigir("prazos:criar");
+  const r = await executarConsultas(null);
+  await registrar(usuario.id, "consultar_publicacoes", "Publicacao", undefined, {
+    novas: r.resultados.reduce((t, x) => t + x.novas, 0),
+  });
   revalidatePath("/publicacoes");
 }

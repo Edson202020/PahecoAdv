@@ -7,7 +7,7 @@ import { normalizarCnj } from "./formatos";
 // aceita as variações mais prováveis e guarda o texto bruto quando não reconhece o campo.
 const BASE = "https://intimacaoapi.aasp.org.br/api/Associado/intimacao/json";
 
-type Item = Record<string, unknown>;
+export type Item = Record<string, unknown>;
 
 export function urlIntimacoes(chave: string, data: Date) {
   const dia = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" }).format(data);
@@ -15,7 +15,7 @@ export function urlIntimacoes(chave: string, data: Date) {
 }
 
 /** Procura o primeiro campo com um dos nomes, sem diferenciar maiúsculas. */
-function campo(item: Item, ...nomes: string[]): string | null {
+export function campo(item: Item, ...nomes: string[]): string | null {
   const chaves = Object.keys(item);
   for (const nome of nomes) {
     const k = chaves.find((c) => c.toLowerCase() === nome.toLowerCase());
@@ -25,7 +25,7 @@ function campo(item: Item, ...nomes: string[]): string | null {
   return null;
 }
 
-function lerDataApi(valor: string | null): Date | null {
+export function lerDataApi(valor: string | null): Date | null {
   if (!valor) return null;
   const br = valor.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
   if (br) return new Date(Date.UTC(+br[3], +br[2] - 1, +br[1]));
@@ -76,7 +76,7 @@ export async function importarIntimacoes(chave: string, data: Date) {
   return { recebidas: itens.length, novas };
 }
 
-function hash(texto: string) {
+export function hash(texto: string) {
   let h = 0;
   for (let i = 0; i < texto.length; i++) h = (Math.imul(31, h) + texto.charCodeAt(i)) | 0;
   return (h >>> 0).toString(16);
