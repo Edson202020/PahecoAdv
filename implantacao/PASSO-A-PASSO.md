@@ -150,6 +150,16 @@ Cada aparelho recebe um endereço privado; nenhum dado fica exposto na internet.
 8. Cadastre o **telefone de cada cliente**: é por ele que a mensagem cai na pasta certa.
 9. Envie uma mensagem de texto e um áudio de teste e confira a tela **Secretária (WhatsApp)**.
 
+## 7A. Agentes especialistas (IA)
+
+1. Crie uma conta em **console.anthropic.com** (conta de API, separada da assinatura do Claude), cadastre a forma
+   de pagamento e gere uma **chave de API**.
+2. Cadastre a chave em `ANTHROPIC_API_KEY` (na Vercel: *Settings → Environment Variables*; no servidor local: arquivo
+   `.env`) e faça novo deploy ou reinicie o sistema. Nunca coloque a chave no GitHub.
+3. Abra um processo ou caso consultivo, marque o **núcleo** de agentes nas caixas de seleção e salve. Faça uma consulta
+   de teste. A reunião do núcleo pode levar alguns minutos (na Vercel, o plano precisa permitir funções de até 300 s).
+4. Se o modelo recusar uma consulta, o serviço tenta automaticamente os modelos de reserva da própria Anthropic.
+
 ## 8. Segurança e LGPD
 
 - Cada pessoa com **login próprio** e o perfil certo (o sistema registra quem fez cada alteração na auditoria).
@@ -157,3 +167,7 @@ Cada aparelho recebe um endereço privado; nenhum dado fica exposto na internet.
 - Repositório do GitHub **privado** (hoje ele está **público**: no GitHub, *Settings → General → Danger Zone →
   Change visibility → Private*). Nunca coloque senhas ou chaves em arquivos do repositório (o `.env` já é ignorado).
 - Desligar usuários que saírem do escritório na tela **Usuários**.
+- Agentes especialistas: o pedido e, se a caixa ficar marcada, os dados cadastrados da pasta (sem CPF, RG, endereço
+  ou contatos) são enviados à **API da Anthropic** para gerar a resposta. Informe isso no contrato ou na política de
+  privacidade do escritório e desmarque "Incluir os dados da pasta" quando não forem necessários. Todo texto gerado é
+  rascunho: confira leis e julgados nos links antes de usar.

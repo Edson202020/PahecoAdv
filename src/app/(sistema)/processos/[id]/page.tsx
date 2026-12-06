@@ -6,6 +6,7 @@ import { pode, podeEditarProcesso } from "@/lib/permissoes";
 import { listarAdvogados, listarClientesResumo, listarUsuariosAtivos } from "@/lib/consultas";
 import { formatarHoras } from "@/lib/consultivo";
 import { ListaCalculos } from "@/components/ListaCalculos";
+import { PainelAgentes } from "@/components/PainelAgentes";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
 import { CampoHoras } from "@/app/(sistema)/consultivo/CampoHoras";
 import { excluirApontamento } from "@/app/(sistema)/consultivo/acoes";
@@ -15,6 +16,9 @@ import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { CamposProcesso } from "../CamposProcesso";
 import { adicionarAndamento, apontarHorasProcesso, editarProcesso, vincularCliente } from "../acoes";
+
+// A reunião de agentes pode levar alguns minutos.
+export const maxDuration = 300;
 
 export default async function DetalheProcesso({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -213,6 +217,16 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
       </section>
 
       {verFinanceiro && <ListaCalculos onde={{ processoId: processo.id }} novo={`processo=${processo.id}`} />}
+
+      <PainelAgentes
+        tipo="processo"
+        id={processo.id}
+        area={processo.area}
+        dica={[processo.tipoAcao, processo.titulo].filter(Boolean).join(" ")}
+        agentes={processo.agentes}
+        podeEditar={podeEditar}
+        usuario={usuario}
+      />
 
       <section className="cartao space-y-3">
         <h2 className="font-semibold">

@@ -13,7 +13,8 @@ export type Permissao =
   | "atendimentos:editar"
   | "leiloes:gerenciar"
   | "certidoes:solicitar"
-  | "secretaria:usar";
+  | "secretaria:usar"
+  | "agentes:consultar";
 
 const MATRIZ: Record<Perfil, Permissao[]> = {
   SOCIO: [
@@ -29,6 +30,7 @@ const MATRIZ: Record<Perfil, Permissao[]> = {
     "leiloes:gerenciar",
     "certidoes:solicitar",
     "secretaria:usar",
+    "agentes:consultar",
   ],
   ADVOGADO: [
     "processos:editar_proprios",
@@ -40,8 +42,9 @@ const MATRIZ: Record<Perfil, Permissao[]> = {
     "leiloes:gerenciar",
     "certidoes:solicitar",
     "secretaria:usar",
+    "agentes:consultar",
   ],
-  ESTAGIARIO: ["prazos:criar", "certidoes:solicitar"],
+  ESTAGIARIO: ["prazos:criar", "certidoes:solicitar", "agentes:consultar"],
   SECRETARIA: [
     "prazos:criar",
     "clientes:editar",

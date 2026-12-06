@@ -131,6 +131,7 @@ model Usuario {
   apontamentos     Apontamento[]
   calculos         CalculoHonorarios[] @relation("CalculoElaborado")
   aprovacoes       CalculoHonorarios[] @relation("CalculoAprovacao")
+  consultasIA      ConsultaIA[]
 }
 
 // Clientes e demais contatos (partes contrárias, testemunhas...): ehCliente distingue.
@@ -213,6 +214,8 @@ model Processo {
   mensagensWhatsapp MensagemWhatsapp[]
   apontamentos      Apontamento[]
   calculos          CalculoHonorarios[]
+  agentes           String[]       @default([]) // núcleo de agentes de IA especialistas (ids de src/lib/agentes.ts)
+  consultasIA       ConsultaIA[]
 
   @@index([responsavelId])
 }
@@ -679,6 +682,8 @@ model Consultivo {
   lancamentos  Lancamento[]
   etapas       EtapaConsultivo[]
   calculos     CalculoHonorarios[]
+  agentes      String[]            @default([]) // núcleo de agentes de IA especialistas
+  consultasIA  ConsultaIA[]
 
   @@index([status, responsavelId])
 }
@@ -782,4 +787,29 @@ model ItemCalculo {
   // Item importado do timesheet: as horas ficam faturadas quando o cálculo é aprovado.
   apontamentoId String?           @unique
   ordem         Int               @default(0)
+}
+
+// Consulta aos agentes de IA especialistas, vinculada a um processo ou a um caso consultivo.
+// modo "individual": um agente; "reuniao": todos os agentes escolhidos do núcleo e a síntese do coordenador.
+model ConsultaIA {
+  id           String      @id @default(cuid())
+  processoId   String?
+  processo     Processo?   @relation(fields: [processoId], references: [id], onDelete: Cascade)
+  consultivoId String?
+  consultivo   Consultivo? @relation(fields: [consultivoId], references: [id], onDelete: Cascade)
+  usuarioId    String
+  usuario      Usuario     @relation(fields: [usuarioId], references: [id])
+  modo         String
+  tarefa       String
+  pergunta     String
+  agentes      String[]
+  pareceres    Json // [{ agente, texto, erro? }]
+  sintese      String?
+  modelo       String?
+  incluiuDados Boolean     @default(true)
+  erro         String?
+  criadoEm     DateTime    @default(now())
+
+  @@index([processoId, criadoEm])
+  @@index([consultivoId, criadoEm])
 }

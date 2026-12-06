@@ -9,6 +9,7 @@ import { formatarData, formatarMoeda, formatarQuando, hojeSP } from "@/lib/forma
 import { COBRANCAS, STATUS_CONSULTIVO, TIPOS_DESPESA, formatarHoras, resumirTimesheet } from "@/lib/consultivo";
 import { Formulario } from "@/components/Formulario";
 import { ListaCalculos } from "@/components/ListaCalculos";
+import { PainelAgentes } from "@/components/PainelAgentes";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
 import { concluir } from "@/app/(sistema)/agenda/acoes";
@@ -25,6 +26,9 @@ import {
   faturarHoras,
   lancarDespesa,
 } from "../acoes";
+
+// A reunião de agentes pode levar alguns minutos.
+export const maxDuration = 300;
 
 export default async function DetalheConsultivo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -349,6 +353,16 @@ export default async function DetalheConsultivo({ params }: { params: Promise<{ 
       </section>
 
       {pode(usuario.perfil, "financeiro:ver") && <ListaCalculos onde={{ consultivoId: caso.id }} novo={`consultivo=${caso.id}`} />}
+
+      <PainelAgentes
+        tipo="consultivo"
+        id={caso.id}
+        area={caso.area}
+        dica={[caso.tipoServico, caso.titulo].join(" ")}
+        agentes={caso.agentes}
+        podeEditar={podeEditar}
+        usuario={usuario}
+      />
 
       {podeEditar && (
         <Formulario acao={editarConsultivo.bind(null, caso.id)} className="cartao space-y-4">

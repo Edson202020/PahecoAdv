@@ -39,6 +39,15 @@ A especificação completa está no documento "Especificação do Sistema de Ges
   quem registrou) aparece na pasta do cliente, do processo e do consultivo e lança no financeiro os honorários
   parcelados e o reembolso dos custos; as horas importadas ficam faturadas, sem risco de cobrança em dobro.
   Advogados elaboram; o sócio ou o financeiro registra a aprovação.
+- Agentes especialistas (IA): 20 agentes por área (civil, trabalhista, previdenciário, tributário, família, holding,
+  penal, consumidor, imobiliário e outras), cada um com as leis oficiais no Planalto e os portais de jurisprudência
+  do STF, STJ, TST e TJSP. Em cada processo e caso consultivo, **caixas de seleção definem o núcleo** de agentes da
+  pasta (vêm sugeridas pela área). Dá para consultar um agente ou fazer a **reunião do núcleo**: os especialistas
+  analisam em paralelo e um coordenador consolida convergências, divergências, estratégia, pendências e pontos a
+  conferir. Os dados cadastrados da pasta podem ir junto (sem CPF, RG, endereço ou contatos), e cada consulta fica
+  no histórico da pasta. Regras fixas: nada de lei ou julgado inventado; precedente incerto vira
+  "[PESQUISAR PRECEDENTE]"; toda citação traz o link oficial e a frase CONFERIR INFORMAÇÃO NO TRIBUNAL OU LINK, em
+  vermelho; sem travessões. O texto é rascunho para revisão do advogado. Requer `ANTHROPIC_API_KEY`.
 - Relatórios: prazos por responsável, carteira por área e responsável, funil de atendimentos e, para quem tem
   acesso ao financeiro, recebido e pago nos últimos 6 meses (imprimível em PDF)
 
