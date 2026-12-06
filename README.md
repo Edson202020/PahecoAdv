@@ -70,6 +70,21 @@ Carnaval, Corpus Christi, feriados municipais e suspensões de cada tribunal dev
   O endereço e os campos da API do DJEN devem ser conferidos com a documentação do CNJ (`DJEN_API_URL` permite trocar).
   Os nomes dos campos da AASP também ainda devem ser conferidos com a documentação técnica da AASP.
 
+## Secretária assistente (WhatsApp)
+
+Tela **Secretária (WhatsApp)**: as mensagens recebidas no número do escritório (WhatsApp Business Platform, API oficial
+da Meta) chegam pelo webhook `/api/whatsapp` e são guardadas na **pasta do cliente**, reconhecido pelo telefone
+(com ou sem +55 e nono dígito). Número desconhecido: arquivar na pasta de um cliente ou abrir um **atendimento** no CRM.
+Para cada mensagem, a secretária agenda **prazo, providência, lembrete ou reunião** na agenda do **responsável**
+(sugerido pelo processo) e, marcado por padrão, na do **sócio administrador**, com a mensagem original na descrição.
+A data citada na mensagem ("15/12", "3 de fevereiro", "amanhã") já vem sugerida.
+
+Configuração na Meta (Meta for Developers): app do tipo Business com o produto WhatsApp; em *WhatsApp > Configuração >
+Webhook*, URL de retorno `https://<domínio>/api/whatsapp` e token de verificação igual a `WHATSAPP_VERIFY_TOKEN`;
+assinar o campo **messages**; copiar a chave secreta do app (*Configurações do app > Básico*) para `WHATSAPP_APP_SECRET`.
+Toda mensagem sem a assinatura correta é recusada. Arquivos (áudio, PDF, foto) ficam registrados com o identificador
+da mídia; o download do arquivo para a pasta depende do token de acesso da Meta e ainda não foi implementado.
+
 ## Importar o backup do Astrea
 
 Descompacte o arquivo `BACKUP_TOTAL_....zip` exportado do Astrea numa pasta **fora do repositório**

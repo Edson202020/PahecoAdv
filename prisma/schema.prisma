@@ -6,7 +6,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   url       = env("DATABASE_URL")
   // Supabase: DATABASE_URL usa o pooler (porta 6543); DIRECT_URL, a conexão direta para as migrações.
   directUrl = env("DIRECT_URL")
@@ -48,6 +48,7 @@ enum TipoCompromisso {
   AUDIENCIA
   REUNIAO
   TAREFA
+  LEMBRETE
 }
 
 enum StatusCompromisso {
@@ -118,89 +119,92 @@ model Usuario {
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
-  processos     Processo[]     @relation("Responsavel")
-  compromissos  Compromisso[]  @relation("ResponsavelCompromisso")
-  publicacoes   Publicacao[]   @relation("ResponsavelPublicacao")
-  atendimentos  Atendimento[]
-  auditoria     RegistroAuditoria[]
-  leiloes       Leilao[]
-  pedidosCertidao PedidoCertidao[]
+  processos        Processo[]          @relation("Responsavel")
+  compromissos     Compromisso[]       @relation("ResponsavelCompromisso")
+  publicacoes      Publicacao[]        @relation("ResponsavelPublicacao")
+  atendimentos     Atendimento[]
+  auditoria        RegistroAuditoria[]
+  leiloes          Leilao[]
+  pedidosCertidao  PedidoCertidao[]
+  mensagensTriadas MensagemWhatsapp[]  @relation("TriagemMensagem")
 }
 
 // Clientes e demais contatos (partes contrárias, testemunhas...): ehCliente distingue.
 model Cliente {
-  id           String     @id @default(cuid())
-  tipo         TipoPessoa
-  ehCliente    Boolean    @default(true)
-  nome         String
-  apelido      String?
-  cpfCnpj      String?    @unique
-  rg           String?
-  email        String?
-  telefone     String?
-  endereco     String?
-  cidade       String?
-  uf           String?
-  cep          String?
-  dataNascimento DateTime? @db.Date
-  estadoCivil  String?
-  nacionalidade String?
-  profissao    String?
-  nomeMae      String?
-  nomePai      String?
-  dadosExtras  Json?      // CTPS, PIS, CNH, título de eleitor etc.
-  observacoes  String?
-  codigoAstrea String?    @unique
-  criadoEm     DateTime   @default(now())
-  atualizadoEm DateTime   @updatedAt
+  id             String     @id @default(cuid())
+  tipo           TipoPessoa
+  ehCliente      Boolean    @default(true)
+  nome           String
+  apelido        String?
+  cpfCnpj        String?    @unique
+  rg             String?
+  email          String?
+  telefone       String?
+  endereco       String?
+  cidade         String?
+  uf             String?
+  cep            String?
+  dataNascimento DateTime?  @db.Date
+  estadoCivil    String?
+  nacionalidade  String?
+  profissao      String?
+  nomeMae        String?
+  nomePai        String?
+  dadosExtras    Json? // CTPS, PIS, CNH, título de eleitor etc.
+  observacoes    String?
+  codigoAstrea   String?    @unique
+  criadoEm       DateTime   @default(now())
+  atualizadoEm   DateTime   @updatedAt
 
-  processos    ProcessoCliente[]
-  atendimentos Atendimento[]
-  lancamentos  Lancamento[]
-  faturas      Fatura[]
-  documentos   Documento[]
-  leiloes      Leilao[]
-  pedidosCertidao PedidoCertidao[]
+  processos         ProcessoCliente[]
+  atendimentos      Atendimento[]
+  lancamentos       Lancamento[]
+  faturas           Fatura[]
+  documentos        Documento[]
+  leiloes           Leilao[]
+  pedidosCertidao   PedidoCertidao[]
+  mensagensWhatsapp MensagemWhatsapp[]
 
   @@index([nome])
 }
 
 model Processo {
-  id             String         @id @default(cuid())
-  numeroCnj      String?        @unique
-  numeroAlternativo String?     // números fora do padrão CNJ (administrativos, antigos)
-  titulo         String
-  tipo           TipoCaso       @default(PROCESSO)
-  area           AreaDireito
-  status         StatusProcesso @default(ATIVO)
-  tribunal       String?
-  vara           String?
-  comarca        String?
-  parteContraria String?
-  valorCausa     Decimal?       @db.Decimal(14, 2)
-  dataDistribuicao DateTime?
-  consultivo     Boolean        @default(false)
-  instancia      Int?
-  tipoAcao       String?
-  pasta          String?
-  url            String?
-  dataEncerramento DateTime?
-  observacoes    String?
-  codigoAstrea   String?        @unique
-  responsavelId  String
-  responsavel    Usuario        @relation("Responsavel", fields: [responsavelId], references: [id])
-  criadoEm       DateTime       @default(now())
-  sincronizadoEm DateTime?
-  atualizadoEm   DateTime       @updatedAt
+  id                String         @id @default(cuid())
+  numeroCnj         String?        @unique
+  numeroAlternativo String? // números fora do padrão CNJ (administrativos, antigos)
+  titulo            String
+  tipo              TipoCaso       @default(PROCESSO)
+  area              AreaDireito
+  status            StatusProcesso @default(ATIVO)
+  tribunal          String?
+  vara              String?
+  comarca           String?
+  parteContraria    String?
+  valorCausa        Decimal?       @db.Decimal(14, 2)
+  dataDistribuicao  DateTime?
+  consultivo        Boolean        @default(false)
+  instancia         Int?
+  tipoAcao          String?
+  pasta             String?
+  url               String?
+  dataEncerramento  DateTime?
+  observacoes       String?
+  codigoAstrea      String?        @unique
+  responsavelId     String
+  responsavel       Usuario        @relation("Responsavel", fields: [responsavelId], references: [id])
+  criadoEm          DateTime       @default(now())
+  sincronizadoEm    DateTime?
+  atualizadoEm      DateTime       @updatedAt
 
-  clientes     ProcessoCliente[]
-  andamentos   Andamento[]
-  compromissos Compromisso[]
-  publicacoes  Publicacao[]
-  honorarios   Honorario[]
-  lancamentos  Lancamento[]
-  documentos   Documento[]
-  leiloes      Leilao[]
+  clientes          ProcessoCliente[]
+  andamentos        Andamento[]
+  compromissos      Compromisso[]
+  publicacoes       Publicacao[]
+  honorarios        Honorario[]
+  lancamentos       Lancamento[]
+  documentos        Documento[]
+  leiloes           Leilao[]
+  mensagensWhatsapp MensagemWhatsapp[]
 
   @@index([responsavelId])
 }
@@ -218,45 +222,47 @@ model ProcessoCliente {
 }
 
 model Andamento {
-  id         String   @id @default(cuid())
-  processoId String
-  processo   Processo @relation(fields: [processoId], references: [id], onDelete: Cascade)
-  data       DateTime
-  descricao  String
-  origem     OrigemPublicacao @default(MANUAL)
-  tipo       String?
+  id            String           @id @default(cuid())
+  processoId    String
+  processo      Processo         @relation(fields: [processoId], references: [id], onDelete: Cascade)
+  data          DateTime
+  descricao     String
+  origem        OrigemPublicacao @default(MANUAL)
+  tipo          String?
   codigoExterno String? // código do movimento no DataJud ou no Astrea, para evitar duplicidade
-  criadoEm   DateTime @default(now())
+  criadoEm      DateTime         @default(now())
 
   @@unique([processoId, origem, codigoExterno, data])
   @@index([processoId, data])
 }
 
 model Compromisso {
-  id            String            @id @default(cuid())
-  tipo          TipoCompromisso
-  titulo        String
-  descricao     String?
-  inicio        DateTime
-  fim           DateTime?
+  id             String            @id @default(cuid())
+  tipo           TipoCompromisso
+  titulo         String
+  descricao      String?
+  inicio         DateTime
+  fim            DateTime?
   // Prazos: guardamos a base do cálculo para o advogado conferir.
   dataPublicacao DateTime?
-  diasPrazo     Int?
-  contagem      ContagemPrazo?
-  confirmado    Boolean           @default(false)
-  status        StatusCompromisso @default(PENDENTE)
-  local         String?
-  prioridade    String?
-  concluidoEm   DateTime?
-  codigoAstrea  String?           @unique
-  processoId    String?
-  processo      Processo?         @relation(fields: [processoId], references: [id], onDelete: SetNull)
-  responsavelId String
-  responsavel   Usuario           @relation("ResponsavelCompromisso", fields: [responsavelId], references: [id])
-  publicacaoId  String?           @unique
-  publicacao    Publicacao?       @relation(fields: [publicacaoId], references: [id], onDelete: SetNull)
-  criadoEm      DateTime          @default(now())
-  atualizadoEm  DateTime          @updatedAt
+  diasPrazo      Int?
+  contagem       ContagemPrazo?
+  confirmado     Boolean           @default(false)
+  status         StatusCompromisso @default(PENDENTE)
+  local          String?
+  prioridade     String?
+  concluidoEm    DateTime?
+  codigoAstrea   String?           @unique
+  processoId     String?
+  processo       Processo?         @relation(fields: [processoId], references: [id], onDelete: SetNull)
+  responsavelId  String
+  responsavel    Usuario           @relation("ResponsavelCompromisso", fields: [responsavelId], references: [id])
+  publicacaoId   String?           @unique
+  publicacao     Publicacao?       @relation(fields: [publicacaoId], references: [id], onDelete: SetNull)
+  mensagemId     String?
+  mensagem       MensagemWhatsapp? @relation(fields: [mensagemId], references: [id], onDelete: SetNull)
+  criadoEm       DateTime          @default(now())
+  atualizadoEm   DateTime          @updatedAt
 
   @@index([responsavelId, inicio])
 }
@@ -272,24 +278,24 @@ model Feriado {
 }
 
 model Publicacao {
-  id               String           @id @default(cuid())
-  origem           OrigemPublicacao
-  idExterno        String?
+  id                   String           @id @default(cuid())
+  origem               OrigemPublicacao
+  idExterno            String?
   dataDisponibilizacao DateTime
-  dataPublicacao   DateTime?
-  diario           String?
-  orgao            String?
-  vara             String?
-  numeroProcesso   String?
-  texto            String
-  tratada          Boolean          @default(false)
-  descartada       Boolean          @default(false)
-  processoId       String?
-  processo         Processo?        @relation(fields: [processoId], references: [id], onDelete: SetNull)
-  responsavelId    String?
-  responsavel      Usuario?         @relation("ResponsavelPublicacao", fields: [responsavelId], references: [id])
-  compromisso      Compromisso?
-  criadoEm         DateTime         @default(now())
+  dataPublicacao       DateTime?
+  diario               String?
+  orgao                String?
+  vara                 String?
+  numeroProcesso       String?
+  texto                String
+  tratada              Boolean          @default(false)
+  descartada           Boolean          @default(false)
+  processoId           String?
+  processo             Processo?        @relation(fields: [processoId], references: [id], onDelete: SetNull)
+  responsavelId        String?
+  responsavel          Usuario?         @relation("ResponsavelPublicacao", fields: [responsavelId], references: [id])
+  compromisso          Compromisso?
+  criadoEm             DateTime         @default(now())
 
   @@unique([origem, idExterno])
   @@index([tratada, dataDisponibilizacao])
@@ -309,6 +315,38 @@ model ConsultaPublicacao {
   @@index([executadaEm])
 }
 
+enum StatusMensagem {
+  NOVA
+  TRIADA
+  ARQUIVADA
+}
+
+/// Mensagem recebida pelo WhatsApp Business (API oficial da Meta). Fica na pasta do cliente.
+model MensagemWhatsapp {
+  id            String         @id @default(cuid())
+  waId          String         @unique
+  telefone      String
+  nomeContato   String?
+  tipo          String
+  texto         String
+  midiaId       String?
+  recebidaEm    DateTime
+  status        StatusMensagem @default(NOVA)
+  clienteId     String?
+  cliente       Cliente?       @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  processoId    String?
+  processo      Processo?      @relation(fields: [processoId], references: [id], onDelete: SetNull)
+  atendimentoId String?
+  atendimento   Atendimento?   @relation(fields: [atendimentoId], references: [id], onDelete: SetNull)
+  triadaPorId   String?
+  triadaPor     Usuario?       @relation("TriagemMensagem", fields: [triadaPorId], references: [id])
+  compromissos  Compromisso[]
+  criadoEm      DateTime       @default(now())
+
+  @@index([status, recebidaEm])
+  @@index([telefone])
+}
+
 enum EtapaAtendimento {
   NOVO
   TRIAGEM
@@ -320,22 +358,23 @@ enum EtapaAtendimento {
 
 // Funil de atendimento (CRM): do primeiro contato ao contrato fechado.
 model Atendimento {
-  id          String   @id @default(cuid())
-  clienteId   String?
-  cliente     Cliente? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
-  nomeContato String?
-  telefone    String?
-  email       String?
-  origem      String?  // WhatsApp, indicação, site, telefone...
-  etapa       EtapaAtendimento @default(NOVO)
-  motivoPerda String?
-  data        DateTime
-  assunto     String
-  relato      String?
-  usuarioId   String
-  usuario     Usuario  @relation(fields: [usuarioId], references: [id])
-  criadoEm    DateTime @default(now())
-  atualizadoEm DateTime @default(now()) @updatedAt
+  id                String             @id @default(cuid())
+  clienteId         String?
+  cliente           Cliente?           @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  nomeContato       String?
+  telefone          String?
+  email             String?
+  origem            String? // WhatsApp, indicação, site, telefone...
+  etapa             EtapaAtendimento   @default(NOVO)
+  motivoPerda       String?
+  data              DateTime
+  assunto           String
+  relato            String?
+  usuarioId         String
+  usuario           Usuario            @relation(fields: [usuarioId], references: [id])
+  criadoEm          DateTime           @default(now())
+  atualizadoEm      DateTime           @default(now()) @updatedAt
+  mensagensWhatsapp MensagemWhatsapp[]
 
   @@index([etapa])
 }
@@ -356,42 +395,42 @@ model ContaBancaria {
 }
 
 model CategoriaFinanceira {
-  id           String  @id @default(cuid())
+  id           String                @id @default(cuid())
   nome         String
   paiId        String?
   pai          CategoriaFinanceira?  @relation("Subcategorias", fields: [paiId], references: [id], onDelete: SetNull)
   filhas       CategoriaFinanceira[] @relation("Subcategorias")
-  ativa        Boolean @default(true)
-  codigoAstrea String? @unique
+  ativa        Boolean               @default(true)
+  codigoAstrea String?               @unique
 
   lancamentos Lancamento[]
 }
 
 // Movimento de caixa (a receber, a pagar, recebido, pago).
 model Lancamento {
-  id          String           @id @default(cuid())
-  tipo        TipoLancamento
-  subtipo     String?          // Honorário, Despesa, Avulsa, Valor inicial
-  descricao   String
-  valor       Decimal          @db.Decimal(14, 2)
-  vencimento  DateTime         @db.Date
-  pagamento   DateTime?        @db.Date
-  status      StatusLancamento @default(ABERTO)
-  reembolsavel Boolean         @default(false)
-  statusReembolso String?      // despesa do cliente: lançada, faturada, recebida
-  centroCusto String?
-  contaId     String?
-  conta       ContaBancaria?   @relation(fields: [contaId], references: [id], onDelete: SetNull)
-  categoriaId String?
-  categoria   CategoriaFinanceira? @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
-  clienteId   String?
-  cliente     Cliente?         @relation(fields: [clienteId], references: [id], onDelete: SetNull)
-  processoId  String?
-  processo    Processo?        @relation(fields: [processoId], references: [id], onDelete: SetNull)
-  faturaId    String?
-  fatura      Fatura?          @relation(fields: [faturaId], references: [id], onDelete: SetNull)
-  codigoAstrea String?         @unique
-  criadoEm    DateTime         @default(now())
+  id              String               @id @default(cuid())
+  tipo            TipoLancamento
+  subtipo         String? // Honorário, Despesa, Avulsa, Valor inicial
+  descricao       String
+  valor           Decimal              @db.Decimal(14, 2)
+  vencimento      DateTime             @db.Date
+  pagamento       DateTime?            @db.Date
+  status          StatusLancamento     @default(ABERTO)
+  reembolsavel    Boolean              @default(false)
+  statusReembolso String? // despesa do cliente: lançada, faturada, recebida
+  centroCusto     String?
+  contaId         String?
+  conta           ContaBancaria?       @relation(fields: [contaId], references: [id], onDelete: SetNull)
+  categoriaId     String?
+  categoria       CategoriaFinanceira? @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  clienteId       String?
+  cliente         Cliente?             @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  processoId      String?
+  processo        Processo?            @relation(fields: [processoId], references: [id], onDelete: SetNull)
+  faturaId        String?
+  fatura          Fatura?              @relation(fields: [faturaId], references: [id], onDelete: SetNull)
+  codigoAstrea    String?              @unique
+  criadoEm        DateTime             @default(now())
 
   honorarios Honorario[]
 
@@ -416,21 +455,21 @@ model Honorario {
 }
 
 model Fatura {
-  id           String       @id @default(cuid())
-  numero       String
-  clienteId    String?
-  cliente      Cliente?     @relation(fields: [clienteId], references: [id], onDelete: SetNull)
-  status       StatusFatura @default(ABERTA)
-  emissao      DateTime     @db.Date
-  vencimento   DateTime     @db.Date
-  pagamento    DateTime?    @db.Date
-  valor        Decimal      @db.Decimal(14, 2)
-  valorDespesas Decimal     @default(0) @db.Decimal(14, 2)
-  contaId      String?
-  conta        ContaBancaria? @relation(fields: [contaId], references: [id], onDelete: SetNull)
-  observacoes  String?
-  codigoAstrea String?      @unique
-  criadoEm     DateTime     @default(now())
+  id            String         @id @default(cuid())
+  numero        String
+  clienteId     String?
+  cliente       Cliente?       @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  status        StatusFatura   @default(ABERTA)
+  emissao       DateTime       @db.Date
+  vencimento    DateTime       @db.Date
+  pagamento     DateTime?      @db.Date
+  valor         Decimal        @db.Decimal(14, 2)
+  valorDespesas Decimal        @default(0) @db.Decimal(14, 2)
+  contaId       String?
+  conta         ContaBancaria? @relation(fields: [contaId], references: [id], onDelete: SetNull)
+  observacoes   String?
+  codigoAstrea  String?        @unique
+  criadoEm      DateTime       @default(now())
 
   lancamentos Lancamento[]
 }
@@ -449,14 +488,14 @@ model Documento {
 }
 
 model RegistroAuditoria {
-  id        String   @id @default(cuid())
-  usuarioId String?
-  usuario   Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
-  acao      String   // criar, editar, excluir, login
-  entidade  String
+  id         String   @id @default(cuid())
+  usuarioId  String?
+  usuario    Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  acao       String // criar, editar, excluir, login
+  entidade   String
   entidadeId String?
-  detalhes  Json?
-  criadoEm  DateTime @default(now())
+  detalhes   Json?
+  criadoEm   DateTime @default(now())
 
   @@index([entidade, entidadeId])
 }
@@ -481,55 +520,55 @@ enum StatusLeilao {
 // Leilão de imóvel acompanhado pelo escritório, com a simulação de resultado.
 // A senha do arrematante no site do leiloeiro não é guardada aqui: use um cofre de senhas.
 model Leilao {
-  id              String       @id @default(cuid())
-  titulo          String
-  status          StatusLeilao @default(EM_ANALISE)
-  direitos        Boolean      @default(false) // true: leilão de direitos, não da propriedade plena
-  leiloeiro       String?
+  id                 String       @id @default(cuid())
+  titulo             String
+  status             StatusLeilao @default(EM_ANALISE)
+  direitos           Boolean      @default(false) // true: leilão de direitos, não da propriedade plena
+  leiloeiro          String?
   leiloeiroMatricula String?
-  site            String?
-  leiloeiroTelefone String?
-  leiloeiroEmail  String?
-  loginArrematante String?
-  tipoImovel      String?
-  matricula       String?
-  cartorio        String?
-  area            Decimal?     @db.Decimal(12, 2)
-  descricao       String?
-  endereco        String?
-  cidade          String?
-  uf              String?
-  cep             String?
-  ocupacao        String?      // SIM, NAO ou vazio
-  ocupante        String?
-  condicaoOcupante String?
-  valorAvaliacao  Decimal?     @db.Decimal(14, 2)
-  data1           DateTime?
-  minimo1         Decimal?     @db.Decimal(14, 2)
-  data2           DateTime?
-  minimo2         Decimal?     @db.Decimal(14, 2)
-  pagamento       String?
-  observacoes     String?
+  site               String?
+  leiloeiroTelefone  String?
+  leiloeiroEmail     String?
+  loginArrematante   String?
+  tipoImovel         String?
+  matricula          String?
+  cartorio           String?
+  area               Decimal?     @db.Decimal(12, 2)
+  descricao          String?
+  endereco           String?
+  cidade             String?
+  uf                 String?
+  cep                String?
+  ocupacao           String? // SIM, NAO ou vazio
+  ocupante           String?
+  condicaoOcupante   String?
+  valorAvaliacao     Decimal?     @db.Decimal(14, 2)
+  data1              DateTime?
+  minimo1            Decimal?     @db.Decimal(14, 2)
+  data2              DateTime?
+  minimo2            Decimal?     @db.Decimal(14, 2)
+  pagamento          String?
+  observacoes        String?
   // Premissas da simulação (percentuais sobre o lance).
-  lance           Decimal?     @db.Decimal(14, 2)
-  comissaoPct     Decimal      @default(5) @db.Decimal(6, 3)
-  itbiPct         Decimal      @default(3) @db.Decimal(6, 3)
-  registroPct     Decimal      @default(1) @db.Decimal(6, 3)
-  imissaoPct      Decimal      @default(0) @db.Decimal(6, 3)
-  manutencaoMensal Decimal     @default(0) @db.Decimal(14, 2)
-  manutencaoMeses Int          @default(0)
-  vendaPrevista   Decimal?     @db.Decimal(14, 2)
-  despesaVendaPct Decimal      @default(0) @db.Decimal(6, 3)
-  irModo          String       @default("PF") // PF (alíquotas progressivas), MANUAL ou NENHUM
-  irPct           Decimal      @default(15) @db.Decimal(6, 3)
-  processoId      String?
-  processo        Processo?    @relation(fields: [processoId], references: [id], onDelete: SetNull)
-  clienteId       String?
-  cliente         Cliente?     @relation(fields: [clienteId], references: [id], onDelete: SetNull)
-  responsavelId   String
-  responsavel     Usuario      @relation(fields: [responsavelId], references: [id])
-  criadoEm        DateTime     @default(now())
-  atualizadoEm    DateTime     @updatedAt
+  lance              Decimal?     @db.Decimal(14, 2)
+  comissaoPct        Decimal      @default(5) @db.Decimal(6, 3)
+  itbiPct            Decimal      @default(3) @db.Decimal(6, 3)
+  registroPct        Decimal      @default(1) @db.Decimal(6, 3)
+  imissaoPct         Decimal      @default(0) @db.Decimal(6, 3)
+  manutencaoMensal   Decimal      @default(0) @db.Decimal(14, 2)
+  manutencaoMeses    Int          @default(0)
+  vendaPrevista      Decimal?     @db.Decimal(14, 2)
+  despesaVendaPct    Decimal      @default(0) @db.Decimal(6, 3)
+  irModo             String       @default("PF") // PF (alíquotas progressivas), MANUAL ou NENHUM
+  irPct              Decimal      @default(15) @db.Decimal(6, 3)
+  processoId         String?
+  processo           Processo?    @relation(fields: [processoId], references: [id], onDelete: SetNull)
+  clienteId          String?
+  cliente            Cliente?     @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  responsavelId      String
+  responsavel        Usuario      @relation(fields: [responsavelId], references: [id])
+  criadoEm           DateTime     @default(now())
+  atualizadoEm       DateTime     @updatedAt
 
   @@index([status])
 }
@@ -548,7 +587,7 @@ model PedidoCertidao {
   tipo          TipoPessoa
   nome          String
   cpfCnpj       String
-  dados         Json?      // RG, nascimento, nome da mãe e do pai, endereço usados no pedido
+  dados         Json? // RG, nascimento, nome da mãe e do pai, endereço usados no pedido
   finalidade    String?
   clienteId     String?
   cliente       Cliente?   @relation(fields: [clienteId], references: [id], onDelete: SetNull)
@@ -560,16 +599,16 @@ model PedidoCertidao {
 }
 
 model ItemCertidao {
-  id          String         @id @default(cuid())
-  pedidoId    String
-  pedido      PedidoCertidao @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
-  orgao       String         // código do catálogo em src/lib/certidoes.ts
-  nome        String
-  status      StatusCertidao @default(PENDENTE)
-  protocolo   String?
-  validade    DateTime?      @db.Date
-  observacao  String?
-  atualizadoEm DateTime      @updatedAt
+  id           String         @id @default(cuid())
+  pedidoId     String
+  pedido       PedidoCertidao @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  orgao        String // código do catálogo em src/lib/certidoes.ts
+  nome         String
+  status       StatusCertidao @default(PENDENTE)
+  protocolo    String?
+  validade     DateTime?      @db.Date
+  observacao   String?
+  atualizadoEm DateTime       @updatedAt
 
   @@index([pedidoId])
 }

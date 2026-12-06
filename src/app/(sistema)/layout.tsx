@@ -8,6 +8,7 @@ export default async function LayoutSistema({ children }: { children: React.Reac
     { href: "/", rotulo: "Painel" },
     { href: "/agenda", rotulo: "Agenda e prazos" },
     { href: "/publicacoes", rotulo: "Publicações" },
+    ...(pode(usuario.perfil, "secretaria:usar") ? [{ href: "/secretaria", rotulo: "Secretária (WhatsApp)" }] : []),
     { href: "/processos", rotulo: "Processos" },
     { href: "/clientes", rotulo: "Clientes" },
     { href: "/atendimentos", rotulo: "Atendimentos" },

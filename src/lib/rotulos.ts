@@ -24,6 +24,7 @@ export const TIPOS_COMPROMISSO: Record<TipoCompromisso, string> = {
   AUDIENCIA: "Audiência",
   REUNIAO: "Reunião",
   TAREFA: "Tarefa",
+  LEMBRETE: "Lembrete",
 };
 
 export const TIPOS_CASO: Record<TipoCaso, string> = {

@@ -1,3 +1,4 @@
+import { formatarDataHora } from "@/lib/formatos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -43,7 +44,10 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
   const usuario = await usuarioAtual();
   const cliente = await db.cliente.findUnique({
     where: { id },
-    include: { processos: { include: { processo: true } } },
+    include: {
+      processos: { include: { processo: true } },
+      mensagensWhatsapp: { orderBy: { recebidaEm: "desc" }, take: 30 },
+    },
   });
   if (!cliente) notFound();
   const podeEditar = pode(usuario.perfil, "clientes:editar");
@@ -72,6 +76,21 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
             </li>
           ))}
           {cliente.processos.length === 0 && <li className="text-slate-500">Nenhum processo vinculado.</li>}
+        </ul>
+      </section>
+      <section className="cartao space-y-2">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold">Mensagens de WhatsApp</h2>
+          {pode(usuario.perfil, "secretaria:usar") && <Link href="/secretaria" className="link text-sm">Secretária</Link>}
+        </div>
+        <ul className="space-y-2 text-sm">
+          {cliente.mensagensWhatsapp.map((m) => (
+            <li key={m.id} className="border-l-2 border-slate-200 pl-2">
+              <p className="text-xs text-slate-500">{formatarDataHora(m.recebidaEm)} · {m.status === "NOVA" ? "aguardando triagem" : m.status === "TRIADA" ? "triada" : "arquivada"}</p>
+              <p className="whitespace-pre-wrap">{m.texto}</p>
+            </li>
+          ))}
+          {cliente.mensagensWhatsapp.length === 0 && <li className="text-slate-500">Nenhuma mensagem recebida.</li>}
         </ul>
       </section>
       <DadosComplementares cliente={cliente} />

@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useRef } from "react";
 import { MensagemErro } from "./Erro";
 
-export type EstadoForm = { erro?: string };
+export type EstadoForm = { erro?: string; ok?: string };
 type Acao = (estado: EstadoForm, dados: FormData) => Promise<EstadoForm>;
 
 /** Formulário que mostra o erro devolvido pela ação do servidor. */
@@ -36,6 +36,7 @@ export function Formulario({
   return (
     <form ref={ref} onSubmit={enviar} className={className} aria-busy={pendente}>
       <MensagemErro mensagem={estado.erro} />
+      {estado.ok && <p className="text-sm text-green-700" role="status">{estado.ok}</p>}
       <fieldset disabled={pendente} className="contents">{children}</fieldset>
     </form>
   );

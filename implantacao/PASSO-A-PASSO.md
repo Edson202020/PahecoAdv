@@ -135,7 +135,18 @@ Cada aparelho recebe um endereço privado; nenhum dado fica exposto na internet.
   ```
 - Na nuvem, o Supabase faz cópias diárias nos planos pagos; no gratuito, faça cópias manuais periódicas.
 
-## 7. Segurança e LGPD
+## 7. WhatsApp da secretária assistente
+
+1. A Meta só entrega mensagens a um endereço **público com HTTPS**. Na nuvem (Vercel) isso já existe. No servidor local,
+   é preciso publicar só o endereço `/api/whatsapp` (por exemplo, com um túnel seguro) ou manter esta parte na nuvem.
+2. Em developers.facebook.com, crie um app do tipo **Business** e adicione o produto **WhatsApp**, com o número do escritório.
+3. Invente um token (ex.: 30 letras e números) e cadastre-o em `WHATSAPP_VERIFY_TOKEN`.
+4. Em *WhatsApp > Configuração > Webhook*: URL `https://SEU-ENDEREÇO/api/whatsapp`, o mesmo token, e assine **messages**.
+5. Em *Configurações do app > Básico*, copie a **Chave secreta do app** para `WHATSAPP_APP_SECRET`.
+6. Cadastre o **telefone de cada cliente**: é por ele que a mensagem cai na pasta certa.
+7. Envie uma mensagem de teste para o número e confira a tela **Secretária (WhatsApp)**.
+
+## 8. Segurança e LGPD
 
 - Cada pessoa com **login próprio** e o perfil certo (o sistema registra quem fez cada alteração na auditoria).
 - Senhas fortes; verificação em duas etapas em Vercel, Supabase e GitHub.
