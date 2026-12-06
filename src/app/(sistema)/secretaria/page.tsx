@@ -7,6 +7,7 @@ import { formatarDataHora, hojeSP } from "@/lib/formatos";
 import { sugerirData } from "@/lib/whatsapp";
 import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
+import { Midia } from "./Midia";
 import { agendarDaMensagem, alterarStatusMensagem, criarAtendimentoDaMensagem, vincularMensagem } from "./acoes";
 
 const ABAS: Record<StatusMensagem, string> = { NOVA: "Novas", TRIADA: "Triadas", ARQUIVADA: "Arquivadas" };
@@ -20,6 +21,7 @@ export default async function PaginaSecretaria({ searchParams }: { searchParams:
       where: { status: aba },
       orderBy: { recebidaEm: aba === "NOVA" ? "asc" : "desc" },
       take: 50,
+      omit: { midiaDados: true },
       include: {
         cliente: { select: { id: true, nome: true } },
         processo: { select: { id: true, titulo: true, responsavelId: true } },
@@ -32,6 +34,12 @@ export default async function PaginaSecretaria({ searchParams }: { searchParams:
     listarClientesResumo(),
     Promise.resolve(!!process.env.WHATSAPP_APP_SECRET && !!process.env.WHATSAPP_VERIFY_TOKEN),
   ]);
+  const comArquivo = new Set(
+    (await db.mensagemWhatsapp.findMany({
+      where: { id: { in: mensagens.map((m) => m.id) }, midiaDados: { not: null } },
+      select: { id: true },
+    })).map((m) => m.id),
+  );
   const processosPorCliente = new Map<string, { id: string; titulo: string; responsavelId: string | null }[]>();
   const idsClientes = [...new Set(mensagens.map((m) => m.clienteId).filter((x): x is string => !!x))];
   if (idsClientes.length) {
@@ -55,6 +63,7 @@ export default async function PaginaSecretaria({ searchParams }: { searchParams:
           <p className="mt-2 rounded bg-amber-50 p-2 text-sm text-amber-800">
             Integração ainda não configurada: cadastre WHATSAPP_VERIFY_TOKEN e WHATSAPP_APP_SECRET e aponte o webhook da
             Meta para <code>/api/whatsapp</code> (veja o README).
+            Para baixar arquivos e degravar áudios: WHATSAPP_ACCESS_TOKEN e TRANSCRICAO_API_KEY.
           </p>
         )}
       </div>
@@ -71,7 +80,7 @@ export default async function PaginaSecretaria({ searchParams }: { searchParams:
         {mensagens.map((m) => {
           const processos = m.clienteId ? (processosPorCliente.get(m.clienteId) ?? []) : [];
           const responsavelPadrao = m.processo?.responsavelId ?? processos[0]?.responsavelId ?? advogados[0]?.id;
-          const data = sugerirData(m.texto, m.recebidaEm) ?? hoje;
+          const data = sugerirData(`${m.texto} ${m.transcricao ?? ""}`, m.recebidaEm) ?? hoje;
           return (
             <li key={m.id} className="cartao space-y-3 text-sm">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -98,6 +107,7 @@ export default async function PaginaSecretaria({ searchParams }: { searchParams:
                 </div>
               </div>
               <p className="whitespace-pre-wrap rounded bg-slate-50 p-2">{m.texto}</p>
+              <Midia m={{ ...m, temArquivo: comArquivo.has(m.id) }} />
               {m.compromissos.length > 0 && (
                 <ul className="text-xs text-green-800">
                   {m.compromissos.map((c) => <li key={c.id}>Agendado: {c.titulo} · {c.responsavel.nome}</li>)}
@@ -137,7 +147,7 @@ export default async function PaginaSecretaria({ searchParams }: { searchParams:
                       </select>
                     </label>
                     <label><span className="rotulo">Título</span>
-                      <input name="titulo" className="campo" defaultValue={`WhatsApp: ${m.texto.slice(0, 60)}`} required />
+                      <input name="titulo" className="campo" defaultValue={`WhatsApp: ${(m.transcricao ?? m.texto).slice(0, 60)}`} required />
                     </label>
                     <label><span className="rotulo">Data {data !== hoje && <em className="font-normal text-slate-500">(sugerida pela mensagem)</em>}</span>
                       <input type="date" name="data" className="campo" defaultValue={data} required />

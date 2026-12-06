@@ -323,25 +323,32 @@ enum StatusMensagem {
 
 /// Mensagem recebida pelo WhatsApp Business (API oficial da Meta). Fica na pasta do cliente.
 model MensagemWhatsapp {
-  id            String         @id @default(cuid())
-  waId          String         @unique
-  telefone      String
-  nomeContato   String?
-  tipo          String
-  texto         String
-  midiaId       String?
-  recebidaEm    DateTime
-  status        StatusMensagem @default(NOVA)
-  clienteId     String?
-  cliente       Cliente?       @relation(fields: [clienteId], references: [id], onDelete: SetNull)
-  processoId    String?
-  processo      Processo?      @relation(fields: [processoId], references: [id], onDelete: SetNull)
-  atendimentoId String?
-  atendimento   Atendimento?   @relation(fields: [atendimentoId], references: [id], onDelete: SetNull)
-  triadaPorId   String?
-  triadaPor     Usuario?       @relation("TriagemMensagem", fields: [triadaPorId], references: [id])
-  compromissos  Compromisso[]
-  criadoEm      DateTime       @default(now())
+  id                String         @id @default(cuid())
+  waId              String         @unique
+  telefone          String
+  nomeContato       String?
+  tipo              String
+  texto             String
+  midiaId           String?
+  midiaTipo         String?
+  /// Cópia do arquivo recebido (áudio, foto, documento), até 16 MB, guardada na pasta.
+  midiaDados        Bytes?
+  /// Degravação automática do áudio. Status: PENDENTE, OK, ERRO, SEM_CONFIG.
+  transcricao       String?
+  transcricaoStatus String?
+  transcricaoErro   String?
+  recebidaEm        DateTime
+  status            StatusMensagem @default(NOVA)
+  clienteId         String?
+  cliente           Cliente?       @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  processoId        String?
+  processo          Processo?      @relation(fields: [processoId], references: [id], onDelete: SetNull)
+  atendimentoId     String?
+  atendimento       Atendimento?   @relation(fields: [atendimentoId], references: [id], onDelete: SetNull)
+  triadaPorId       String?
+  triadaPor         Usuario?       @relation("TriagemMensagem", fields: [triadaPorId], references: [id])
+  compromissos      Compromisso[]
+  criadoEm          DateTime       @default(now())
 
   @@index([status, recebidaEm])
   @@index([telefone])

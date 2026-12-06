@@ -143,8 +143,12 @@ Cada aparelho recebe um endereço privado; nenhum dado fica exposto na internet.
 3. Invente um token (ex.: 30 letras e números) e cadastre-o em `WHATSAPP_VERIFY_TOKEN`.
 4. Em *WhatsApp > Configuração > Webhook*: URL `https://SEU-ENDEREÇO/api/whatsapp`, o mesmo token, e assine **messages**.
 5. Em *Configurações do app > Básico*, copie a **Chave secreta do app** para `WHATSAPP_APP_SECRET`.
-6. Cadastre o **telefone de cada cliente**: é por ele que a mensagem cai na pasta certa.
-7. Envie uma mensagem de teste para o número e confira a tela **Secretária (WhatsApp)**.
+6. Para guardar áudios, fotos e documentos: crie um **token de acesso permanente** (usuário do sistema, no Gerenciador
+   de Negócios da Meta, com permissão do WhatsApp) e cadastre em `WHATSAPP_ACCESS_TOKEN`.
+7. Para **degravar áudios**: contrate um serviço de transcrição compatível (por exemplo, a API da OpenAI) e cadastre a
+   chave em `TRANSCRICAO_API_KEY`.
+8. Cadastre o **telefone de cada cliente**: é por ele que a mensagem cai na pasta certa.
+9. Envie uma mensagem de texto e um áudio de teste e confira a tela **Secretária (WhatsApp)**.
 
 ## 8. Segurança e LGPD
 

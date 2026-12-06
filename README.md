@@ -82,8 +82,15 @@ A data citada na mensagem ("15/12", "3 de fevereiro", "amanhã") já vem sugerid
 Configuração na Meta (Meta for Developers): app do tipo Business com o produto WhatsApp; em *WhatsApp > Configuração >
 Webhook*, URL de retorno `https://<domínio>/api/whatsapp` e token de verificação igual a `WHATSAPP_VERIFY_TOKEN`;
 assinar o campo **messages**; copiar a chave secreta do app (*Configurações do app > Básico*) para `WHATSAPP_APP_SECRET`.
-Toda mensagem sem a assinatura correta é recusada. Arquivos (áudio, PDF, foto) ficam registrados com o identificador
-da mídia; o download do arquivo para a pasta depende do token de acesso da Meta e ainda não foi implementado.
+Toda mensagem sem a assinatura correta é recusada.
+
+**Arquivos e degravação de áudios.** Com `WHATSAPP_ACCESS_TOKEN` (token de acesso da Meta), áudios, fotos e documentos
+são baixados logo depois do recebimento e guardados na pasta (até 16 MB), com player de áudio na tela. Com
+`TRANSCRICAO_API_KEY`, cada áudio é **degravado** automaticamente em português por um serviço compatível com
+`/v1/audio/transcriptions` (padrão: OpenAI, modelo `whisper-1`; `TRANSCRICAO_API_URL` e `TRANSCRICAO_MODELO` permitem
+outro provedor). A degravação aparece na Secretária e na pasta do cliente, entra na descrição do compromisso agendado
+e serve para sugerir a data. Há o botão "Degravar novamente". O texto é automático e deve ser conferido com o áudio
+antes de uso como prova. O áudio é enviado ao provedor de transcrição: avalie o contrato dele quanto à LGPD.
 
 ## Importar o backup do Astrea
 

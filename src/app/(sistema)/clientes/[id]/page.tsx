@@ -1,4 +1,5 @@
 import { formatarDataHora } from "@/lib/formatos";
+import { Midia } from "../../secretaria/Midia";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -46,7 +47,7 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
     where: { id },
     include: {
       processos: { include: { processo: true } },
-      mensagensWhatsapp: { orderBy: { recebidaEm: "desc" }, take: 30 },
+      mensagensWhatsapp: { orderBy: { recebidaEm: "desc" }, take: 30, omit: { midiaDados: true } },
     },
   });
   if (!cliente) notFound();
@@ -88,6 +89,7 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
             <li key={m.id} className="border-l-2 border-slate-200 pl-2">
               <p className="text-xs text-slate-500">{formatarDataHora(m.recebidaEm)} · {m.status === "NOVA" ? "aguardando triagem" : m.status === "TRIADA" ? "triada" : "arquivada"}</p>
               <p className="whitespace-pre-wrap">{m.texto}</p>
+              <Midia m={{ ...m, temArquivo: !!m.midiaTipo }} podeRefazer={pode(usuario.perfil, "secretaria:usar")} />
             </li>
           ))}
           {cliente.mensagensWhatsapp.length === 0 && <li className="text-slate-500">Nenhuma mensagem recebida.</li>}

@@ -117,15 +117,22 @@ export async function encontrarContato(telefone: string) {
   return { clienteId: null, processoId: null, atendimentoId: atendimento?.id ?? null };
 }
 
-/** Grava as mensagens novas, já ligadas ao cliente ou atendimento. Devolve quantas eram novas. */
+/**
+ * Grava as mensagens novas, já ligadas ao cliente ou atendimento.
+ * Devolve quantas eram novas e quais têm arquivo a baixar (e, se áudio, a degravar).
+ */
 export async function registrarMensagens(payload: unknown) {
   let novas = 0;
+  const comMidia: string[] = [];
   for (const m of extrairMensagens(payload)) {
     if (await db.mensagemWhatsapp.findUnique({ where: { waId: m.waId }, select: { id: true } })) continue;
-    await db.mensagemWhatsapp.create({ data: { ...m, ...(await encontrarContato(m.telefone)) } });
+    const criada = await db.mensagemWhatsapp.create({
+      data: { ...m, ...(m.tipo === "audio" && { transcricaoStatus: "PENDENTE" }), ...(await encontrarContato(m.telefone)) },
+    });
+    if (m.midiaId) comMidia.push(criada.id);
     novas++;
   }
-  return novas;
+  return { novas, comMidia };
 }
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];

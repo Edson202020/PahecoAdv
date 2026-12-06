@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { exigir } from "@/lib/auth";
 import { registrar } from "@/lib/auditoria";
 import { formatarDataHora, lerData, lerDataHora } from "@/lib/formatos";
+import { processarMidia } from "@/lib/whatsapp-midia";
 import type { EstadoForm } from "@/components/Formulario";
 
 const TIPOS = { PRAZO: "Prazo", TAREFA: "Providência", LEMBRETE: "Lembrete", REUNIAO: "Reunião" } as const;
@@ -22,7 +23,7 @@ function revalidar(mensagem: { clienteId: string | null }) {
  */
 export async function agendarDaMensagem(id: string, _: EstadoForm, dados: FormData): Promise<EstadoForm> {
   const usuario = await exigir("secretaria:usar");
-  const mensagem = await db.mensagemWhatsapp.findUnique({ where: { id } });
+  const mensagem = await db.mensagemWhatsapp.findUnique({ where: { id }, omit: { midiaDados: true } });
   if (!mensagem) return { erro: "Mensagem não encontrada." };
   const tipo = String(dados.get("tipo")) as Tipo;
   if (!(tipo in TIPOS)) return { erro: "Escolha o tipo." };
@@ -41,6 +42,7 @@ export async function agendarDaMensagem(id: string, _: EstadoForm, dados: FormDa
     observacao,
     `Origem: WhatsApp de ${mensagem.nomeContato ?? mensagem.telefone} em ${formatarDataHora(mensagem.recebidaEm)}:`,
     `"${mensagem.texto}"`,
+    mensagem.transcricao && `Degravação automática do áudio (conferir com o original): "${mensagem.transcricao}"`,
   ].filter(Boolean).join("\n");
 
   const socios = dados.get("incluirSocio")
@@ -65,7 +67,7 @@ export async function vincularMensagem(id: string, _: EstadoForm, dados: FormDat
   const usuario = await exigir("secretaria:usar");
   const clienteId = String(dados.get("clienteId") ?? "");
   if (!clienteId) return { erro: "Escolha o cliente." };
-  const mensagem = await db.mensagemWhatsapp.findUnique({ where: { id } });
+  const mensagem = await db.mensagemWhatsapp.findUnique({ where: { id }, omit: { midiaDados: true } });
   if (!mensagem) return { erro: "Mensagem não encontrada." };
   const r = await db.mensagemWhatsapp.updateMany({
     where: { OR: [{ id }, { telefone: mensagem.telefone, clienteId: null }] },
@@ -83,7 +85,7 @@ export async function vincularMensagem(id: string, _: EstadoForm, dados: FormDat
 /** Número desconhecido: abre um atendimento (CRM) com o contato e a primeira mensagem. */
 export async function criarAtendimentoDaMensagem(id: string) {
   const usuario = await exigir("secretaria:usar");
-  const mensagem = await db.mensagemWhatsapp.findUnique({ where: { id } });
+  const mensagem = await db.mensagemWhatsapp.findUnique({ where: { id }, omit: { midiaDados: true } });
   if (!mensagem || mensagem.atendimentoId) return;
   const a = await db.atendimento.create({
     data: {
@@ -92,7 +94,7 @@ export async function criarAtendimentoDaMensagem(id: string) {
       origem: "WhatsApp",
       data: mensagem.recebidaEm,
       assunto: mensagem.texto.slice(0, 80),
-      relato: mensagem.texto,
+      relato: [mensagem.texto, mensagem.transcricao && `Degravação do áudio: ${mensagem.transcricao}`].filter(Boolean).join("\n"),
       usuarioId: usuario.id,
     },
   });
@@ -104,7 +106,24 @@ export async function criarAtendimentoDaMensagem(id: string) {
 
 export async function alterarStatusMensagem(id: string, status: "TRIADA" | "ARQUIVADA" | "NOVA") {
   const usuario = await exigir("secretaria:usar");
-  const m = await db.mensagemWhatsapp.update({ where: { id }, data: { status, triadaPorId: status === "NOVA" ? null : usuario.id } });
+  const m = await db.mensagemWhatsapp.update({
+    where: { id },
+    data: { status, triadaPorId: status === "NOVA" ? null : usuario.id },
+    select: { clienteId: true },
+  });
   await registrar(usuario.id, `mensagem_${status.toLowerCase()}`, "MensagemWhatsapp", id);
+  revalidar(m);
+}
+
+/** Baixa de novo o arquivo e refaz a degravação (por exemplo, depois de configurar as chaves). */
+export async function degravarNovamente(id: string) {
+  const usuario = await exigir("secretaria:usar");
+  const m = await db.mensagemWhatsapp.update({
+    where: { id },
+    data: { transcricaoStatus: "PENDENTE", transcricaoErro: null },
+    select: { clienteId: true },
+  });
+  await processarMidia(id);
+  await registrar(usuario.id, "degravar_audio", "MensagemWhatsapp", id);
   revalidar(m);
 }
