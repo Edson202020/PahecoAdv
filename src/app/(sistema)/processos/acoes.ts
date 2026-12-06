@@ -10,6 +10,7 @@ import { pode, podeEditarProcesso } from "@/lib/permissoes";
 import { registrar } from "@/lib/auditoria";
 import { lerData, lerNumero, normalizarCnj, normalizarTribunal } from "@/lib/formatos";
 import { tribunalDoCnj } from "@/lib/astrea";
+import { formatarHoras, lerHoras } from "@/lib/consultivo";
 import type { EstadoForm } from "@/components/Formulario";
 
 const vazioParaNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
@@ -138,4 +139,24 @@ export async function adicionarAndamento(processoId: string, _: EstadoForm, dado
   await registrar(usuario.id, "criar", "Andamento", processoId);
   revalidatePath(`/processos/${processoId}`);
   return {};
+}
+
+/** Timesheet do processo: horas trabalhadas, que depois entram no cálculo de honorários. */
+export async function apontarHorasProcesso(processoId: string, _: EstadoForm, dados: FormData): Promise<EstadoForm> {
+  const usuario = await usuarioAtual();
+  const data = lerData(dados.get("data"));
+  if (!data) return { erro: "Informe a data." };
+  const minutos = lerHoras(dados.get("horas"));
+  if (!minutos) return { erro: "Horas inválidas. Use, por exemplo, 1:30, 1h30 ou 1,5." };
+  const atividade = String(dados.get("atividade") ?? "").trim();
+  if (!atividade) return { erro: "Descreva a atividade." };
+  const outro = String(dados.get("usuarioId") ?? "");
+  const usuarioId = outro && pode(usuario.perfil, "processos:editar_todos") ? outro : usuario.id;
+  const valorHora = lerNumero(dados.get("valorHora"));
+  const a = await db.apontamento.create({
+    data: { processoId, usuarioId, data, minutos, atividade, faturavel: dados.get("faturavel") === "1", valorHora },
+  });
+  await registrar(usuario.id, "criar", "Apontamento", a.id, { processo: processoId, minutos });
+  revalidatePath(`/processos/${processoId}`);
+  return { ok: `${formatarHoras(minutos)} lançadas.` };
 }

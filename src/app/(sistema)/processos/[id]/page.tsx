@@ -3,13 +3,18 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { usuarioAtual } from "@/lib/auth";
 import { pode, podeEditarProcesso } from "@/lib/permissoes";
-import { listarAdvogados, listarClientesResumo } from "@/lib/consultas";
+import { listarAdvogados, listarClientesResumo, listarUsuariosAtivos } from "@/lib/consultas";
+import { formatarHoras } from "@/lib/consultivo";
+import { ListaCalculos } from "@/components/ListaCalculos";
+import { BotaoConfirmar } from "@/components/BotaoConfirmar";
+import { CampoHoras } from "@/app/(sistema)/consultivo/CampoHoras";
+import { excluirApontamento } from "@/app/(sistema)/consultivo/acoes";
 import { AREAS, STATUS_HONORARIO, STATUS_PROCESSO, TIPOS_CASO, TIPOS_COMPROMISSO } from "@/lib/rotulos";
 import { formatarData, formatarMoeda, formatarQuando, paraCampoData } from "@/lib/formatos";
 import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { CamposProcesso } from "../CamposProcesso";
-import { adicionarAndamento, editarProcesso, vincularCliente } from "../acoes";
+import { adicionarAndamento, apontarHorasProcesso, editarProcesso, vincularCliente } from "../acoes";
 
 export default async function DetalheProcesso({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -22,6 +27,7 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
       andamentos: { orderBy: [{ data: "desc" }, { criadoEm: "desc" }], take: 100 },
       _count: { select: { andamentos: true } },
       compromissos: { where: { status: "PENDENTE" }, orderBy: { inicio: "asc" }, include: { responsavel: { select: { nome: true } } } },
+      apontamentos: { orderBy: [{ data: "desc" }, { criadoEm: "desc" }], take: 100, include: { usuario: { select: { nome: true } } } },
     },
   });
   if (!processo) notFound();
@@ -35,6 +41,7 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
       ])
     : [[], []];
   const [advogados, clientes] = podeEditar ? await Promise.all([listarAdvogados(), listarClientesResumo()]) : [[], []];
+  const usuarios = await listarUsuariosAtivos();
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -148,6 +155,64 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
           )}
         </section>
       )}
+
+      <section className="cartao space-y-3">
+        <h2 className="font-semibold">Timesheet</h2>
+        <Formulario limparAoSalvar acao={apontarHorasProcesso.bind(null, processo.id)} className="grid gap-3 rounded-md border border-slate-200 p-3 md:grid-cols-4">
+          <div>
+            <label className="rotulo" htmlFor="ts-data">Data</label>
+            <input id="ts-data" name="data" type="date" defaultValue={paraCampoData(new Date())} required className="campo" />
+          </div>
+          <div>
+            <label className="rotulo" htmlFor="horas">Horas</label>
+            <CampoHoras chave={`p-${processo.id}`} />
+          </div>
+          <div className="md:col-span-2">
+            <label className="rotulo" htmlFor="ts-ativ">Atividade</label>
+            <input id="ts-ativ" name="atividade" required placeholder="Ex.: Elaboração da contestação" className="campo" />
+          </div>
+          {pode(usuario.perfil, "processos:editar_todos") && (
+            <div>
+              <label className="rotulo" htmlFor="ts-usuario">Profissional</label>
+              <select id="ts-usuario" name="usuarioId" defaultValue={usuario.id} className="campo">
+                {usuarios.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
+              </select>
+            </div>
+          )}
+          <div>
+            <label className="rotulo" htmlFor="ts-valor">Valor da hora (opcional)</label>
+            <input id="ts-valor" name="valorHora" inputMode="decimal" placeholder="R$" className="campo" />
+          </div>
+          <label className="flex items-center gap-2 self-end text-sm">
+            <input type="checkbox" name="faturavel" value="1" defaultChecked /> Faturável
+          </label>
+          <div className="self-end"><BotaoEnviar>Lançar horas</BotaoEnviar></div>
+        </Formulario>
+        {processo.apontamentos.length > 0 && (
+          <table className="tabela text-sm">
+            <thead><tr><th>Data</th><th>Profissional</th><th>Atividade</th><th className="text-right">Horas</th><th>Situação</th><th></th></tr></thead>
+            <tbody>
+              {processo.apontamentos.map((a) => (
+                <tr key={a.id}>
+                  <td>{formatarData(a.data)}</td><td>{a.usuario.nome}</td><td>{a.atividade}</td>
+                  <td className="text-right">{formatarHoras(a.minutos)}</td>
+                  <td className="text-xs">{a.faturadoEm ? `faturada ${formatarData(a.faturadoEm)}` : a.faturavel ? "a faturar" : "não faturável"}</td>
+                  <td>
+                    {!a.faturadoEm && !a.calculoId && (a.usuarioId === usuario.id || pode(usuario.perfil, "processos:editar_todos")) && (
+                      <form action={excluirApontamento.bind(null, a.id)}>
+                        <BotaoConfirmar mensagem="Excluir este lançamento de horas?" className="text-xs text-red-700 hover:underline">Excluir</BotaoConfirmar>
+                      </form>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot><tr className="font-medium"><td colSpan={3}>Total</td><td className="text-right">{formatarHoras(processo.apontamentos.reduce((s, a) => s + a.minutos, 0))}</td><td colSpan={2}></td></tr></tfoot>
+          </table>
+        )}
+      </section>
+
+      {verFinanceiro && <ListaCalculos onde={{ processoId: processo.id }} novo={`processo=${processo.id}`} />}
 
       <section className="cartao space-y-3">
         <h2 className="font-semibold">

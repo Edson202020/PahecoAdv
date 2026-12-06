@@ -11,6 +11,7 @@ import { CamposCliente } from "../CamposCliente";
 import { editarCliente } from "../acoes";
 import { formatarData } from "@/lib/formatos";
 import { STATUS_CONSULTIVO } from "@/lib/consultivo";
+import { ListaCalculos } from "@/components/ListaCalculos";
 import type { Cliente } from "@prisma/client";
 
 function DadosComplementares({ cliente }: { cliente: Cliente }) {
@@ -81,6 +82,9 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
           {cliente.processos.length === 0 && <li className="text-slate-500">Nenhum processo vinculado.</li>}
         </ul>
       </section>
+      {cliente.ehCliente && pode(usuario.perfil, "financeiro:ver") && (
+        <ListaCalculos onde={{ clienteId: cliente.id }} novo={`cliente=${cliente.id}`} />
+      )}
       {cliente.ehCliente && (
         <section className="cartao space-y-2">
           <div className="flex items-center justify-between">

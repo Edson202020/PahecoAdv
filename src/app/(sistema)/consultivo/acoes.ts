@@ -191,13 +191,14 @@ export async function apontarHoras(consultivoId: string, _: EstadoForm, dados: F
 export async function excluirApontamento(id: string) {
   const usuario = await usuarioAtual();
   const a = await db.apontamento.findUniqueOrThrow({ where: { id } });
-  if (a.faturadoEm) throw new Error("Horas já faturadas não podem ser excluídas.");
+  if (a.faturadoEm || a.calculoId) throw new Error("Horas já faturadas ou incluídas em cálculo aprovado não podem ser excluídas.");
   if (a.usuarioId !== usuario.id && !pode(usuario.perfil, "processos:editar_todos")) {
     throw new Error("Você só exclui as próprias horas.");
   }
   await db.apontamento.delete({ where: { id } });
   await registrar(usuario.id, "excluir", "Apontamento", id, { minutos: a.minutos, atividade: a.atividade });
-  revalidar(a.consultivoId);
+  if (a.consultivoId) revalidar(a.consultivoId);
+  if (a.processoId) revalidatePath(`/processos/${a.processoId}`);
 }
 
 /** Gera no financeiro o honorário a receber das horas faturáveis ainda não faturadas. */
@@ -205,7 +206,7 @@ export async function faturarHoras(consultivoId: string): Promise<EstadoForm> {
   const usuario = await exigir("financeiro:editar");
   const caso = await db.consultivo.findUnique({
     where: { id: consultivoId },
-    include: { apontamentos: { where: { faturavel: true, faturadoEm: null } } },
+    include: { apontamentos: { where: { faturavel: true, faturadoEm: null, calculoId: null, id: { notIn: await apontamentosEmCalculo() } } } },
   });
   if (!caso) return { erro: "Caso não encontrado." };
   const r = resumirTimesheet(caso.apontamentos);
@@ -230,6 +231,12 @@ export async function faturarHoras(consultivoId: string): Promise<EstadoForm> {
   revalidar(consultivoId);
   revalidatePath("/financeiro");
   return { ok: "Honorário lançado no financeiro, a receber." };
+}
+
+/** Horas já levadas a um cálculo de honorários: são cobradas pela aprovação do cálculo, não aqui. */
+async function apontamentosEmCalculo() {
+  const itens = await db.itemCalculo.findMany({ where: { apontamentoId: { not: null } }, select: { apontamentoId: true } });
+  return itens.map((i) => i.apontamentoId!);
 }
 
 // ---------- Custas e despesas ----------

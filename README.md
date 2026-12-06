@@ -32,6 +32,13 @@ A especificação completa está no documento "Especificação do Sistema de Ges
   para a Agenda do responsável e do sócio e pode ser **interna ou compartilhada com o cliente**, o **timesheet** com
   cronômetro e faturamento das horas no financeiro, e **custas e despesas** (reembolsáveis ou não), também lançadas no
   financeiro. O relatório ao cliente (imprimível em PDF) mostra só o que foi compartilhado.
+- Timesheet nos processos e no consultivo (com cronômetro), com valor da hora e marcação de faturável
+- Cálculo de honorários: horas técnicas, honorário fixo, deslocamentos, custos administrativos e despesas diversas,
+  com desconto, parcelamento e proposta imprimível. Vincula ao cliente e, se quiser, ao processo ou ao caso consultivo,
+  e importa as horas faturáveis pendentes do timesheet dessa pasta. A aprovação (data, quem aprovou, por qual meio e
+  quem registrou) aparece na pasta do cliente, do processo e do consultivo e lança no financeiro os honorários
+  parcelados e o reembolso dos custos; as horas importadas ficam faturadas, sem risco de cobrança em dobro.
+  Advogados elaboram; o sócio ou o financeiro registra a aprovação.
 - Relatórios: prazos por responsável, carteira por área e responsável, funil de atendimentos e, para quem tem
   acesso ao financeiro, recebido e pago nos últimos 6 meses (imprimível em PDF)
 

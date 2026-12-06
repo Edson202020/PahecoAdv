@@ -8,6 +8,7 @@ import { AREAS, TIPOS_COMPROMISSO } from "@/lib/rotulos";
 import { formatarData, formatarMoeda, formatarQuando, hojeSP } from "@/lib/formatos";
 import { COBRANCAS, STATUS_CONSULTIVO, TIPOS_DESPESA, formatarHoras, resumirTimesheet } from "@/lib/consultivo";
 import { Formulario } from "@/components/Formulario";
+import { ListaCalculos } from "@/components/ListaCalculos";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
 import { concluir } from "@/app/(sistema)/agenda/acoes";
@@ -346,6 +347,8 @@ export default async function DetalheConsultivo({ params }: { params: Promise<{ 
         </div>
         <p className="text-xs text-slate-500">As despesas também aparecem no Financeiro (contas a pagar e reembolsos do cliente).</p>
       </section>
+
+      {pode(usuario.perfil, "financeiro:ver") && <ListaCalculos onde={{ consultivoId: caso.id }} novo={`consultivo=${caso.id}`} />}
 
       {podeEditar && (
         <Formulario acao={editarConsultivo.bind(null, caso.id)} className="cartao space-y-4">

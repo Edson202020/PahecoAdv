@@ -129,6 +129,8 @@ model Usuario {
   mensagensTriadas MensagemWhatsapp[]  @relation("TriagemMensagem")
   consultivos      Consultivo[]        @relation("ResponsavelConsultivo")
   apontamentos     Apontamento[]
+  calculos         CalculoHonorarios[] @relation("CalculoElaborado")
+  aprovacoes       CalculoHonorarios[] @relation("CalculoAprovacao")
 }
 
 // Clientes e demais contatos (partes contrárias, testemunhas...): ehCliente distingue.
@@ -167,6 +169,7 @@ model Cliente {
   pedidosCertidao   PedidoCertidao[]
   mensagensWhatsapp MensagemWhatsapp[]
   consultivos       Consultivo[]
+  calculos          CalculoHonorarios[]
 
   @@index([nome])
 }
@@ -208,6 +211,8 @@ model Processo {
   documentos        Documento[]
   leiloes           Leilao[]
   mensagensWhatsapp MensagemWhatsapp[]
+  apontamentos      Apontamento[]
+  calculos          CalculoHonorarios[]
 
   @@index([responsavelId])
 }
@@ -445,6 +450,8 @@ model Lancamento {
   fatura          Fatura?              @relation(fields: [faturaId], references: [id], onDelete: SetNull)
   consultivoId    String?
   consultivo      Consultivo?          @relation(fields: [consultivoId], references: [id], onDelete: SetNull)
+  calculoId       String?
+  calculo         CalculoHonorarios?   @relation(fields: [calculoId], references: [id], onDelete: SetNull)
   codigoAstrea    String?              @unique
   criadoEm        DateTime             @default(now())
 
@@ -671,27 +678,34 @@ model Consultivo {
   apontamentos Apontamento[]
   lancamentos  Lancamento[]
   etapas       EtapaConsultivo[]
+  calculos     CalculoHonorarios[]
 
   @@index([status, responsavelId])
 }
 
 // Timesheet: horas trabalhadas em cada caso consultivo.
 model Apontamento {
-  id           String     @id @default(cuid())
-  consultivoId String
-  consultivo   Consultivo @relation(fields: [consultivoId], references: [id], onDelete: Cascade)
+  id           String             @id @default(cuid())
+  consultivoId String?
+  consultivo   Consultivo?        @relation(fields: [consultivoId], references: [id], onDelete: Cascade)
+  processoId   String?
+  processo     Processo?          @relation(fields: [processoId], references: [id], onDelete: Cascade)
+  // Cálculo de honorários aprovado que cobrou estas horas.
+  calculoId    String?
+  calculo      CalculoHonorarios? @relation(fields: [calculoId], references: [id], onDelete: SetNull)
   usuarioId    String
-  usuario      Usuario    @relation(fields: [usuarioId], references: [id])
-  data         DateTime   @db.Date
+  usuario      Usuario            @relation(fields: [usuarioId], references: [id])
+  data         DateTime           @db.Date
   minutos      Int
   atividade    String
-  faturavel    Boolean    @default(true)
+  faturavel    Boolean            @default(true)
   // Valor da hora no momento do lançamento (muda se o contrato mudar depois).
-  valorHora    Decimal?   @db.Decimal(12, 2)
+  valorHora    Decimal?           @db.Decimal(12, 2)
   faturadoEm   DateTime?
-  criadoEm     DateTime   @default(now())
+  criadoEm     DateTime           @default(now())
 
   @@index([consultivoId, data])
+  @@index([processoId, data])
 }
 
 // Etapas do procedimento interno (conflito de interesses, contrato, revisão, entrega...).
@@ -704,4 +718,68 @@ model EtapaConsultivo {
   feita        Boolean    @default(false)
   feitaEm      DateTime?
   feitaPor     String?
+}
+
+// ---------- Cálculo de honorários (proposta) ----------
+
+enum StatusCalculo {
+  RASCUNHO
+  ENVIADO
+  APROVADO
+  RECUSADO
+}
+
+enum TipoItemCalculo {
+  HORAS
+  HONORARIO_FIXO
+  DESLOCAMENTO
+  CUSTO_ADMINISTRATIVO
+  DESPESA
+}
+
+model CalculoHonorarios {
+  id                 String        @id @default(cuid())
+  titulo             String
+  status             StatusCalculo @default(RASCUNHO)
+  clienteId          String
+  cliente            Cliente       @relation(fields: [clienteId], references: [id])
+  processoId         String?
+  processo           Processo?     @relation(fields: [processoId], references: [id], onDelete: SetNull)
+  consultivoId       String?
+  consultivo         Consultivo?   @relation(fields: [consultivoId], references: [id], onDelete: SetNull)
+  elaboradoPorId     String
+  elaboradoPor       Usuario       @relation("CalculoElaborado", fields: [elaboradoPorId], references: [id])
+  desconto           Decimal       @default(0) @db.Decimal(14, 2)
+  parcelas           Int           @default(1)
+  primeiroVencimento DateTime?     @db.Date
+  validade           DateTime?     @db.Date
+  observacoes        String?
+  // Aprovação: quando, por quem (ex.: o cliente ou seu representante), como, e quem registrou no sistema.
+  aprovadoEm         DateTime?     @db.Date
+  aprovadoPor        String?
+  formaAprovacao     String?
+  registradoPorId    String?
+  registradoPor      Usuario?      @relation("CalculoAprovacao", fields: [registradoPorId], references: [id])
+  registradoEm       DateTime?
+  criadoEm           DateTime      @default(now())
+  atualizadoEm       DateTime      @updatedAt
+
+  itens        ItemCalculo[]
+  lancamentos  Lancamento[]
+  apontamentos Apontamento[]
+
+  @@index([clienteId, status])
+}
+
+model ItemCalculo {
+  id            String            @id @default(cuid())
+  calculoId     String
+  calculo       CalculoHonorarios @relation(fields: [calculoId], references: [id], onDelete: Cascade)
+  tipo          TipoItemCalculo
+  descricao     String
+  quantidade    Decimal           @db.Decimal(10, 2)
+  valorUnitario Decimal           @db.Decimal(14, 2)
+  // Item importado do timesheet: as horas ficam faturadas quando o cálculo é aprovado.
+  apontamentoId String?           @unique
+  ordem         Int               @default(0)
 }
