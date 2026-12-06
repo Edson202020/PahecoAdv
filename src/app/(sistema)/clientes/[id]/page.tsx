@@ -10,6 +10,7 @@ import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { CamposCliente } from "../CamposCliente";
 import { editarCliente } from "../acoes";
 import { formatarData } from "@/lib/formatos";
+import { STATUS_CONSULTIVO } from "@/lib/consultivo";
 import type { Cliente } from "@prisma/client";
 
 function DadosComplementares({ cliente }: { cliente: Cliente }) {
@@ -47,6 +48,7 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
     where: { id },
     include: {
       processos: { include: { processo: true } },
+      consultivos: { orderBy: { atualizadoEm: "desc" }, include: { responsavel: { select: { nome: true } } } },
       mensagensWhatsapp: { orderBy: { recebidaEm: "desc" }, take: 30, omit: { midiaDados: true } },
     },
   });
@@ -79,6 +81,25 @@ export default async function DetalheCliente({ params }: { params: Promise<{ id:
           {cliente.processos.length === 0 && <li className="text-slate-500">Nenhum processo vinculado.</li>}
         </ul>
       </section>
+      {cliente.ehCliente && (
+        <section className="cartao space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold">Consultivo</h2>
+            {pode(usuario.perfil, "processos:editar_proprios") && (
+              <Link href={`/consultivo/novo?cliente=${cliente.id}`} className="link text-sm">Novo caso consultivo</Link>
+            )}
+          </div>
+          <ul className="space-y-1 text-sm">
+            {cliente.consultivos.map((c) => (
+              <li key={c.id}>
+                <Link href={`/consultivo/${c.id}`} className="link">{c.titulo}</Link>
+                <span className="text-slate-500"> {c.tipoServico} · {STATUS_CONSULTIVO[c.status]} · {c.responsavel.nome}</span>
+              </li>
+            ))}
+            {cliente.consultivos.length === 0 && <li className="text-slate-500">Nenhum caso consultivo.</li>}
+          </ul>
+        </section>
+      )}
       <section className="cartao space-y-2">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Mensagens de WhatsApp</h2>

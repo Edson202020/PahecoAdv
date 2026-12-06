@@ -102,6 +102,7 @@ async function alterar(id: string, acao: string, data: { status?: "CONCLUIDO" | 
   await registrar(usuario.id, acao, "Compromisso", id);
   revalidatePath("/agenda");
   revalidatePath("/");
+  if (c.consultivoId) revalidatePath(`/consultivo/${c.consultivoId}`);
 }
 
 export async function concluir(id: string) {

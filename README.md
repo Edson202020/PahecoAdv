@@ -25,6 +25,13 @@ A especificação completa está no documento "Especificação do Sistema de Ges
   progressivas da Lei 13.259/2016). A senha do arrematante não é guardada no sistema.
 - Pedido de certidões: puxa os dados da ficha do cliente, confere o que cada órgão costuma exigir, acompanha cada
   certidão (solicitada, negativa, positiva, validade) e completa a ficha do cliente com dados que estavam em branco
+- Consultivo: casos e demandas sem processo (parecer, contratos, societário, holding, planejamento sucessório...)
+  por cliente, com responsável, prazo de entrega e forma de cobrança (hora, fixo, mensal, pro bono).
+  Cada caso traz o **procedimento interno** (conflito de interesses, contrato, revisão pelo sócio, entrega, faturamento,
+  arquivamento, mais etapas próprias), a **agenda do caso** (prazo interno, providência, lembrete, reunião), que vai
+  para a Agenda do responsável e do sócio e pode ser **interna ou compartilhada com o cliente**, o **timesheet** com
+  cronômetro e faturamento das horas no financeiro, e **custas e despesas** (reembolsáveis ou não), também lançadas no
+  financeiro. O relatório ao cliente (imprimível em PDF) mostra só o que foi compartilhado.
 - Relatórios: prazos por responsável, carteira por área e responsável, funil de atendimentos e, para quem tem
   acesso ao financeiro, recebido e pago nos últimos 6 meses (imprimível em PDF)
 

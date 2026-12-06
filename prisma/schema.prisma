@@ -127,6 +127,8 @@ model Usuario {
   leiloes          Leilao[]
   pedidosCertidao  PedidoCertidao[]
   mensagensTriadas MensagemWhatsapp[]  @relation("TriagemMensagem")
+  consultivos      Consultivo[]        @relation("ResponsavelConsultivo")
+  apontamentos     Apontamento[]
 }
 
 // Clientes e demais contatos (partes contrárias, testemunhas...): ehCliente distingue.
@@ -164,6 +166,7 @@ model Cliente {
   leiloes           Leilao[]
   pedidosCertidao   PedidoCertidao[]
   mensagensWhatsapp MensagemWhatsapp[]
+  consultivos       Consultivo[]
 
   @@index([nome])
 }
@@ -237,32 +240,36 @@ model Andamento {
 }
 
 model Compromisso {
-  id             String            @id @default(cuid())
-  tipo           TipoCompromisso
-  titulo         String
-  descricao      String?
-  inicio         DateTime
-  fim            DateTime?
+  id                   String            @id @default(cuid())
+  tipo                 TipoCompromisso
+  titulo               String
+  descricao            String?
+  inicio               DateTime
+  fim                  DateTime?
   // Prazos: guardamos a base do cálculo para o advogado conferir.
-  dataPublicacao DateTime?
-  diasPrazo      Int?
-  contagem       ContagemPrazo?
-  confirmado     Boolean           @default(false)
-  status         StatusCompromisso @default(PENDENTE)
-  local          String?
-  prioridade     String?
-  concluidoEm    DateTime?
-  codigoAstrea   String?           @unique
-  processoId     String?
-  processo       Processo?         @relation(fields: [processoId], references: [id], onDelete: SetNull)
-  responsavelId  String
-  responsavel    Usuario           @relation("ResponsavelCompromisso", fields: [responsavelId], references: [id])
-  publicacaoId   String?           @unique
-  publicacao     Publicacao?       @relation(fields: [publicacaoId], references: [id], onDelete: SetNull)
-  mensagemId     String?
-  mensagem       MensagemWhatsapp? @relation(fields: [mensagemId], references: [id], onDelete: SetNull)
-  criadoEm       DateTime          @default(now())
-  atualizadoEm   DateTime          @updatedAt
+  dataPublicacao       DateTime?
+  diasPrazo            Int?
+  contagem             ContagemPrazo?
+  confirmado           Boolean           @default(false)
+  status               StatusCompromisso @default(PENDENTE)
+  local                String?
+  prioridade           String?
+  concluidoEm          DateTime?
+  codigoAstrea         String?           @unique
+  processoId           String?
+  processo             Processo?         @relation(fields: [processoId], references: [id], onDelete: SetNull)
+  responsavelId        String
+  responsavel          Usuario           @relation("ResponsavelCompromisso", fields: [responsavelId], references: [id])
+  publicacaoId         String?           @unique
+  publicacao           Publicacao?       @relation(fields: [publicacaoId], references: [id], onDelete: SetNull)
+  mensagemId           String?
+  mensagem             MensagemWhatsapp? @relation(fields: [mensagemId], references: [id], onDelete: SetNull)
+  consultivoId         String?
+  consultivo           Consultivo?       @relation(fields: [consultivoId], references: [id], onDelete: SetNull)
+  // Prazo ou compromisso que também aparece no relatório enviado ao cliente (os demais são internos).
+  compartilhadoCliente Boolean           @default(false)
+  criadoEm             DateTime          @default(now())
+  atualizadoEm         DateTime          @updatedAt
 
   @@index([responsavelId, inicio])
 }
@@ -436,6 +443,8 @@ model Lancamento {
   processo        Processo?            @relation(fields: [processoId], references: [id], onDelete: SetNull)
   faturaId        String?
   fatura          Fatura?              @relation(fields: [faturaId], references: [id], onDelete: SetNull)
+  consultivoId    String?
+  consultivo      Consultivo?          @relation(fields: [consultivoId], references: [id], onDelete: SetNull)
   codigoAstrea    String?              @unique
   criadoEm        DateTime             @default(now())
 
@@ -618,4 +627,81 @@ model ItemCertidao {
   atualizadoEm DateTime       @updatedAt
 
   @@index([pedidoId])
+}
+
+// ---------- Consultivo: casos e demandas sem processo judicial ----------
+
+enum StatusConsultivo {
+  ABERTO
+  EM_ANDAMENTO
+  AGUARDANDO_CLIENTE
+  CONCLUIDO
+  CANCELADO
+}
+
+enum CobrancaConsultivo {
+  POR_HORA
+  VALOR_FIXO
+  MENSAL
+  PRO_BONO
+}
+
+model Consultivo {
+  id             String             @id @default(cuid())
+  titulo         String
+  tipoServico    String // Parecer, contrato, due diligence, holding...
+  area           AreaDireito
+  descricao      String?
+  status         StatusConsultivo   @default(ABERTO)
+  clienteId      String
+  cliente        Cliente            @relation(fields: [clienteId], references: [id])
+  responsavelId  String
+  responsavel    Usuario            @relation("ResponsavelConsultivo", fields: [responsavelId], references: [id])
+  cobranca       CobrancaConsultivo @default(POR_HORA)
+  valorHora      Decimal?           @db.Decimal(12, 2)
+  valorFixo      Decimal?           @db.Decimal(14, 2)
+  horasEstimadas Decimal?           @db.Decimal(8, 2)
+  pasta          String?
+  prazoEntrega   DateTime?          @db.Date
+  concluidoEm    DateTime?
+  criadoEm       DateTime           @default(now())
+  atualizadoEm   DateTime           @updatedAt
+
+  compromissos Compromisso[]
+  apontamentos Apontamento[]
+  lancamentos  Lancamento[]
+  etapas       EtapaConsultivo[]
+
+  @@index([status, responsavelId])
+}
+
+// Timesheet: horas trabalhadas em cada caso consultivo.
+model Apontamento {
+  id           String     @id @default(cuid())
+  consultivoId String
+  consultivo   Consultivo @relation(fields: [consultivoId], references: [id], onDelete: Cascade)
+  usuarioId    String
+  usuario      Usuario    @relation(fields: [usuarioId], references: [id])
+  data         DateTime   @db.Date
+  minutos      Int
+  atividade    String
+  faturavel    Boolean    @default(true)
+  // Valor da hora no momento do lançamento (muda se o contrato mudar depois).
+  valorHora    Decimal?   @db.Decimal(12, 2)
+  faturadoEm   DateTime?
+  criadoEm     DateTime   @default(now())
+
+  @@index([consultivoId, data])
+}
+
+// Etapas do procedimento interno (conflito de interesses, contrato, revisão, entrega...).
+model EtapaConsultivo {
+  id           String     @id @default(cuid())
+  consultivoId String
+  consultivo   Consultivo @relation(fields: [consultivoId], references: [id], onDelete: Cascade)
+  descricao    String
+  ordem        Int
+  feita        Boolean    @default(false)
+  feitaEm      DateTime?
+  feitaPor     String?
 }

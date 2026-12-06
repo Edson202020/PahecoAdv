@@ -10,7 +10,10 @@ export async function agendaPendente(opcoes: { responsavelId?: string; dias: num
   const itens: ItemAgenda[] = await db.compromisso.findMany({
     where: { status: "PENDENTE", inicio: { lt: limite }, ...(opcoes.responsavelId && { responsavelId: opcoes.responsavelId }) },
     orderBy: { inicio: "asc" },
-    include: { processo: { select: { id: true, titulo: true } }, responsavel: { select: { nome: true } } },
+    include: {
+      processo: { select: { id: true, titulo: true } },
+      consultivo: { select: { id: true, titulo: true } },
+      responsavel: { select: { nome: true } } },
   });
   const atrasados: ItemAgenda[] = [], deHoje: ItemAgenda[] = [], proximos: ItemAgenda[] = [];
   for (const c of itens) {

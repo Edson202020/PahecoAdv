@@ -1,11 +1,12 @@
 import Link from "next/link";
-import type { Compromisso, Processo, Usuario } from "@prisma/client";
+import type { Compromisso, Consultivo, Processo, Usuario } from "@prisma/client";
 import { formatarQuando } from "@/lib/formatos";
 import { TIPOS_COMPROMISSO } from "@/lib/rotulos";
 import { cancelar, concluir, confirmar } from "@/app/(sistema)/agenda/acoes";
 
 export type ItemAgenda = Compromisso & {
   processo: Pick<Processo, "id" | "titulo"> | null;
+  consultivo?: Pick<Consultivo, "id" | "titulo"> | null;
   responsavel: Pick<Usuario, "nome">;
 };
 
@@ -36,9 +37,14 @@ export function ListaCompromissos({
             <p className="text-xs text-slate-500">
               {c.processo && <Link href={`/processos/${c.processo.id}`} className="link">{c.processo.titulo}</Link>}
               {c.processo && " · "}
+              {c.consultivo && <Link href={`/consultivo/${c.consultivo.id}`} className="link">Consultivo: {c.consultivo.titulo}</Link>}
+              {c.consultivo && " · "}
               {c.responsavel.nome}
               {c.local && ` · ${c.local}`}
             </p>
+            {c.consultivoId && (
+              <span className="mr-1 mt-1 inline-block rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{c.compartilhadoCliente ? "Compartilhado com o cliente" : "Interno"}</span>
+            )}
             {c.tipo === "PRAZO" && !c.confirmado && (
               <span className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">Vencimento aguardando confirmação do advogado</span>
             )}
