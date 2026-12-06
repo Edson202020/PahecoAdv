@@ -547,6 +547,8 @@ model ModeloDocumento {
   nome         String   @unique
   categoria    String?
   conteudo     String
+  // Orientação de uso do modelo (quando usar, o que conferir, campos a completar)
+  descricao    String?
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 }

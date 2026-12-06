@@ -2,8 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   experimental: {
-    // O timbrado (até 2 imagens de 1 MB, em base64) vai junto no formulário de configuração
-    serverActions: { bodySizeLimit: "4mb" },
+    // Timbrado (2 imagens de até 1 MB em base64) e importação de modelos (arquivo de até 5 MB)
+    serverActions: { bodySizeLimit: "6mb" },
   },
 };
 

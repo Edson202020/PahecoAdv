@@ -94,6 +94,7 @@ export default async function DetalheConsultivo({ params }: { params: Promise<{ 
           </p>
         </div>
         <Link href={`/consultivo/${caso.id}/relatorio`} className="botao-secundario">Relatório ao cliente</Link>
+        <Link href={`/documentos?consultivo=${caso.id}&cliente=${caso.clienteId}`} className="botao-secundario">Gerar documento</Link>
       </div>
 
       <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">

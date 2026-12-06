@@ -166,6 +166,24 @@ Cada aparelho recebe um endereço privado; nenhum dado fica exposto na internet.
 5. Em **Usuários**, cada advogado pode ter timbrado e cores próprios (no cadastro ou em "Timbrado e cores"); o que ficar
    em branco segue o do escritório.
 
+## 6B. Modelos de documentos
+
+1. Abra **Documentos** e clique em **Instalar modelos padrão**. Só entram os que faltam; modelos já editados não são
+   alterados.
+2. Para conferir um modelo, use **Exemplo em Word** (sai preenchido com dados fictícios) ou a prévia na própria tela.
+   Cada modelo padrão mostra as referências legais com link: confira o texto da lei antes do primeiro uso.
+3. Para gerar: escolha o modelo, o cliente e, se o modelo pedir, o processo ou o caso do consultivo; preencha os campos
+   extras (valor dos honorários, representante da empresa etc.) e clique em **Baixar em Word**. O timbrado sai no
+   documento. Na página do caso do consultivo há o atalho "Gerar documento".
+4. Para cadastrar um modelo próprio: **Cadastrar modelo**. Digite o texto usando os campos da lista ao lado (ex.:
+   `{{cliente.nome}}`) ou use **Buscar documento na pasta ou na nuvem**:
+   - **Pasta**: escolha um arquivo .docx ou .txt do computador (vale também a pasta sincronizada do Google Drive,
+     OneDrive ou Dropbox). Arquivos .doc antigos e PDF devem ser salvos antes como .docx no Word.
+   - **Nuvem**: cole o link do Google Docs, Google Drive, OneDrive, SharePoint ou Dropbox. O compartilhamento precisa
+     estar como **"qualquer pessoa com o link"**. Limite de 5 MB.
+   Depois de importar, troque nomes e dados do texto pelos campos entre chaves. Um campo novo (ex.:
+   `{{contrato.prazo}}`) vira pergunta na hora de gerar.
+
 ## 7A. Agentes especialistas (IA)
 
 1. Gere a chave mestra: `openssl rand -base64 32` e cadastre em `CHAVE_CRIPTOGRAFIA` (Vercel: *Settings → Environment

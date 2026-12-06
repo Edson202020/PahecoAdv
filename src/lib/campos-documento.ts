@@ -1,16 +1,20 @@
 import { db } from "./db";
 import { dataPorExtenso } from "./documentos";
-import { formatarMoeda, mascararCpfCnpj } from "./formatos";
+import { formatarData, formatarMoeda, mascararCpfCnpj } from "./formatos";
+import { AREAS } from "./rotulos";
 
 /** Monta os valores dos {{campos}} a partir do cliente, do processo e do advogado. */
-export async function camposPara(opcoes: { clienteId?: string; processoId?: string; usuarioId: string }) {
-  const [cliente, processo] = await Promise.all([
+export async function camposPara(opcoes: { clienteId?: string; processoId?: string; consultivoId?: string; usuarioId: string }) {
+  const [cliente, processo, caso] = await Promise.all([
     opcoes.clienteId ? db.cliente.findUnique({ where: { id: opcoes.clienteId } }) : null,
     opcoes.processoId
       ? db.processo.findUnique({ where: { id: opcoes.processoId }, include: { responsavel: { select: { nome: true, oab: true } } } })
       : null,
+    opcoes.consultivoId
+      ? db.consultivo.findUnique({ where: { id: opcoes.consultivoId }, include: { responsavel: { select: { nome: true, oab: true } } } })
+      : null,
   ]);
-  const advogado = processo?.responsavel ?? (await db.usuario.findUnique({ where: { id: opcoes.usuarioId }, select: { nome: true, oab: true } }));
+  const advogado = processo?.responsavel ?? caso?.responsavel ?? (await db.usuario.findUnique({ where: { id: opcoes.usuarioId }, select: { nome: true, oab: true } }));
   const campos: Record<string, string | null | undefined> = {
     "data.hoje": dataPorExtenso(new Date()),
     "advogado.nome": advogado?.nome,
@@ -60,6 +64,15 @@ export async function camposPara(opcoes: { clienteId?: string; processoId?: stri
       "processo.valorCausa": processo.valorCausa ? formatarMoeda(processo.valorCausa) : null,
     });
   }
-  const nomeArquivo = [cliente?.nome, processo?.titulo].filter(Boolean).join(" - ") || "documento";
+  if (caso) {
+    Object.assign(campos, {
+      "caso.titulo": caso.titulo,
+      "caso.servico": caso.tipoServico,
+      "caso.area": AREAS[caso.area],
+      "caso.descricao": caso.descricao,
+      "caso.prazoEntrega": caso.prazoEntrega ? formatarData(caso.prazoEntrega) : null,
+    });
+  }
+  const nomeArquivo = [cliente?.nome, processo?.titulo ?? caso?.titulo].filter(Boolean).join(" - ") || "documento";
   return { campos, nomeArquivo };
 }

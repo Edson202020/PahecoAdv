@@ -18,6 +18,14 @@ A especificação completa está no documento "Especificação do Sistema de Ges
 - Identidade visual: o escritório e cada advogado podem **colar (Ctrl+V) ou enviar o timbrado** (cabeçalho e rodapé,
   PNG ou JPEG até 1 MB) e escolher as **cores** do sistema. O timbrado sai nos documentos Word gerados e nas páginas de
   impressão (proposta de honorários, relatório do consultivo); o do advogado prevalece sobre o do escritório
+- Documentos: modelos com campos que puxam os dados do cliente, do processo ou do caso do consultivo. Vêm prontos
+  (para instalar) procuração ad judicia et extra de pessoa física e de pessoa jurídica, declaração de hipossuficiência,
+  declaração de endereço, contrato de honorários (processo e consultivo) e recibo, cada um com **exemplo de
+  preenchimento** (dados fictícios) na tela e em Word, e com as referências legais e o link para conferir. Campos que o
+  sistema não tem (valor dos honorários, representante da empresa...) são pedidos na hora de gerar; o que faltar sai
+  como [PREENCHER] em vermelho. Novos modelos podem ser cadastrados digitando o texto ou **buscados na pasta**
+  (arquivo .docx ou .txt, inclusive de pastas sincronizadas do Drive, OneDrive ou Dropbox) **ou na nuvem** (link
+  público do Google Docs/Drive, OneDrive, SharePoint ou Dropbox, até 5 MB)
 - Cálculo de prazos em dias úteis ou corridos, com feriados cadastrados e recesso de 20/12 a 20/01;
   todo prazo fica "aguardando confirmação" até um advogado conferir
 - Painel inicial por usuário
