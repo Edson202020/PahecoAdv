@@ -60,8 +60,9 @@ export async function usuarioAtual(): Promise<UsuarioSessao> {
   const sessao = await getServerSession(authOptions);
   if (!sessao?.user?.id) redirect("/login");
   const [usuario, escritorio] = await Promise.all([
-    db.usuario.findUnique({ where: { id: sessao.user.id } }),
-    db.configuracaoEscritorio.findUnique({ where: { id: "escritorio" } }),
+    // Só os campos usados: as imagens do timbrado não são carregadas a cada página
+    db.usuario.findUnique({ where: { id: sessao.user.id }, select: { id: true, nome: true, perfil: true, ativo: true, modulos: true } }),
+    db.configuracaoEscritorio.findUnique({ where: { id: "escritorio" }, select: { modulos: true } }),
   ]);
   if (!usuario?.ativo) redirect("/login");
   return { id: usuario.id, nome: usuario.nome, perfil: usuario.perfil, modulos: modulosEfetivos(escritorio?.modulos ?? null, usuario) };

@@ -8,7 +8,7 @@ import { normalizarModulos } from "@/lib/modulos";
 export async function incluirModuloPublicacoes(responsavelId: string) {
   const [u, cfg] = await Promise.all([
     db.usuario.findUnique({ where: { id: responsavelId }, select: { modulos: true } }),
-    db.configuracaoEscritorio.findUnique({ where: { id: "escritorio" } }),
+    db.configuracaoEscritorio.findUnique({ where: { id: "escritorio" }, select: { modulos: true } }),
   ]);
   const incluidos: string[] = [];
   if (u && !u.modulos.includes("publicacoes")) {

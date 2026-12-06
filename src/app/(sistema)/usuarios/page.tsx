@@ -17,7 +17,7 @@ export default async function PaginaUsuarios() {
   const admin = await exigir("usuarios:gerenciar");
   const [usuarios, cfg] = await Promise.all([
     db.usuario.findMany({ orderBy: { nome: "asc" } }),
-    db.configuracaoEscritorio.findUnique({ where: { id: "escritorio" } }),
+    db.configuracaoEscritorio.findUnique({ where: { id: "escritorio" }, select: { modulos: true } }),
   ]);
   const doEscritorio = cfg?.modulos ?? MODULOS.map((m) => m.id);
   const nomeDe = (id: string | null) => usuarios.find((u) => u.id === id)?.nome;

@@ -7,10 +7,10 @@ export async function camposPara(opcoes: { clienteId?: string; processoId?: stri
   const [cliente, processo] = await Promise.all([
     opcoes.clienteId ? db.cliente.findUnique({ where: { id: opcoes.clienteId } }) : null,
     opcoes.processoId
-      ? db.processo.findUnique({ where: { id: opcoes.processoId }, include: { responsavel: true } })
+      ? db.processo.findUnique({ where: { id: opcoes.processoId }, include: { responsavel: { select: { nome: true, oab: true } } } })
       : null,
   ]);
-  const advogado = processo?.responsavel ?? (await db.usuario.findUnique({ where: { id: opcoes.usuarioId } }));
+  const advogado = processo?.responsavel ?? (await db.usuario.findUnique({ where: { id: opcoes.usuarioId }, select: { nome: true, oab: true } }));
   const campos: Record<string, string | null | undefined> = {
     "data.hoje": dataPorExtenso(new Date()),
     "advogado.nome": advogado?.nome,
