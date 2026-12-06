@@ -37,3 +37,17 @@ describe("agentes especialistas", () => {
 });
 
 const ids = (id: string) => AGENTES.findIndex((a) => a.id === id);
+
+import { blocoPadroes } from "./agentes";
+
+describe("padrões de redação", () => {
+  it("entram antes das regras obrigatórias, com o pessoal prevalecendo sobre o do escritório", () => {
+    const a = AGENTES.find((x) => x.id === "civil")!;
+    const p = promptAgente(a, "Parecer jurídico", undefined, { escritorio: ["Usar Vossa Senhoria."], pessoal: ["Pedidos numerados."] });
+    expect(p.indexOf("Usar Vossa Senhoria.")).toBeGreaterThan(0);
+    expect(p.indexOf("Pedidos numerados.")).toBeLessThan(p.indexOf("REGRAS OBRIGATÓRIAS"));
+    expect(p).toContain("regras obrigatórias, que sempre prevalecem");
+    expect(blocoPadroes({ escritorio: ["  "], pessoal: [] })).toBe("");
+    expect(promptCoordenador("Parecer jurídico", ["A"], { pessoal: ["Síntese curta."] })).toContain("Síntese curta.");
+  });
+});

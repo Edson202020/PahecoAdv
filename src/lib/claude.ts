@@ -10,15 +10,19 @@ export const iaConfigurada = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim()
 export type RespostaIA = { texto: string; modelo: string; recusado: boolean };
 
 let cliente: Anthropic | null = null;
-const obterCliente = () => (cliente ??= new Anthropic());
+const obterCliente = (o?: OpcoesClaude) =>
+  o?.apiKey ? new Anthropic({ apiKey: o.apiKey, ...(o.baseURL ? { baseURL: o.baseURL } : {}) }) : (cliente ??= new Anthropic());
+
+/** Sem opções, usa a chave do servidor (ANTHROPIC_API_KEY); com apiKey, a conexão cadastrada no sistema. */
+export type OpcoesClaude = { apiKey?: string; baseURL?: string | null; modelo?: string | null };
 
 /**
  * Uma chamada ao modelo. Streaming evita tempo limite em respostas longas;
  * se o modelo recusar, o próprio servidor tenta os modelos de reserva ("fallbacks").
  */
-export async function perguntarClaude(sistema: string, mensagem: string, maxTokens = 16000): Promise<RespostaIA> {
-  const modelo = modeloAgentes();
-  const resp = await obterCliente()
+export async function perguntarClaude(sistema: string, mensagem: string, opcoes?: OpcoesClaude, maxTokens = 16000): Promise<RespostaIA> {
+  const modelo = opcoes?.modelo?.trim() || modeloAgentes();
+  const resp = await obterCliente(opcoes)
     .beta.messages.stream({
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",

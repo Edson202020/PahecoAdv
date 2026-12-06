@@ -152,13 +152,23 @@ Cada aparelho recebe um endereço privado; nenhum dado fica exposto na internet.
 
 ## 7A. Agentes especialistas (IA)
 
-1. Crie uma conta em **console.anthropic.com** (conta de API, separada da assinatura do Claude), cadastre a forma
-   de pagamento e gere uma **chave de API**.
-2. Cadastre a chave em `ANTHROPIC_API_KEY` (na Vercel: *Settings → Environment Variables*; no servidor local: arquivo
-   `.env`) e faça novo deploy ou reinicie o sistema. Nunca coloque a chave no GitHub.
-3. Abra um processo ou caso consultivo, marque o **núcleo** de agentes nas caixas de seleção e salve. Faça uma consulta
+1. Gere a chave mestra: `openssl rand -base64 32` e cadastre em `CHAVE_CRIPTOGRAFIA` (Vercel: *Settings → Environment
+   Variables*; servidor local: arquivo `.env`). Ela cifra as chaves de API guardadas no banco. Guarde uma cópia em local
+   seguro: se ela mudar, as chaves de API terão de ser cadastradas de novo.
+2. Gere a chave de API de cada sistema que for usar (é a conta de API, cobrada por uso, separada das assinaturas
+   Claude Pro, ChatGPT Plus ou Gemini Advanced):
+   - **Claude**: console.anthropic.com;
+   - **ChatGPT**: platform.openai.com;
+   - **Gemini**: Google AI Studio;
+   - **outros** (DeepSeek, Mistral, Groq, Ollama no servidor do escritório etc.): endereço da API no formato OpenAI.
+3. No sistema, em **Agentes especialistas → Sistemas de IA**, clique em *Conectar*. O sócio pode vincular ao
+   **escritório** (todos usam); cada advogado pode vincular ao **próprio login** (só ele usa). Clique em *Testar*.
+   Alternativa: a variável `ANTHROPIC_API_KEY` cria a conexão "Claude do escritório (servidor)".
+4. Em **Agentes especialistas**, cadastre os **padrões de redação**: o do escritório (sócio) e o seu, para todos os
+   agentes ou para cada um.
+5. Abra um processo ou caso consultivo, marque o **núcleo** de agentes nas caixas de seleção e salve. Faça uma consulta
    de teste. A reunião do núcleo pode levar alguns minutos (na Vercel, o plano precisa permitir funções de até 300 s).
-4. Se o modelo recusar uma consulta, o serviço tenta automaticamente os modelos de reserva da própria Anthropic.
+6. No Claude, se o modelo recusar uma consulta, a Anthropic tenta automaticamente os modelos de reserva dela.
 
 ## 8. Segurança e LGPD
 
@@ -168,6 +178,7 @@ Cada aparelho recebe um endereço privado; nenhum dado fica exposto na internet.
   Change visibility → Private*). Nunca coloque senhas ou chaves em arquivos do repositório (o `.env` já é ignorado).
 - Desligar usuários que saírem do escritório na tela **Usuários**.
 - Agentes especialistas: o pedido e, se a caixa ficar marcada, os dados cadastrados da pasta (sem CPF, RG, endereço
-  ou contatos) são enviados à **API da Anthropic** para gerar a resposta. Informe isso no contrato ou na política de
+  ou contatos) são enviados ao **sistema de IA escolhido** (Anthropic, OpenAI, Google ou outro) para gerar a resposta; cada um tem
+  a sua política de dados, que deve ser conferida antes de conectar. Informe isso no contrato ou na política de
   privacidade do escritório e desmarque "Incluir os dados da pasta" quando não forem necessários. Todo texto gerado é
   rascunho: confira leis e julgados nos links antes de usar.

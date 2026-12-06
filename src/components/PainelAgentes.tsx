@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { AGENTES, TAREFAS_IA, AVISO_CONFERIR, agentePorId, sugerirNucleo } from "@/lib/agentes";
-import { iaConfigurada } from "@/lib/claude";
+import { PROVEDORES } from "@/lib/ia";
+import { conexoesDisponiveis } from "@/lib/agentes-servidor";
 import { pode } from "@/lib/permissoes";
 import { formatarDataHora } from "@/lib/formatos";
 import type { AreaDireito, Perfil } from "@prisma/client";
@@ -12,7 +13,7 @@ import { BotaoConfirmar } from "./BotaoConfirmar";
 import { FormConsultaAgentes } from "./FormConsultaAgentes";
 import { TextoIA } from "./TextoIA";
 
-type Parecer = { agente: string; texto: string; erro?: string };
+type Parecer = { agente: string; sistema?: string; texto: string; erro?: string };
 
 /** Núcleo de agentes especialistas da pasta, consulta individual ou reunião, e histórico. */
 export async function PainelAgentes({
@@ -38,6 +39,13 @@ export async function PainelAgentes({
     take: 20,
     include: { usuario: { select: { nome: true } } },
   });
+  const conexoes = pode(usuario.perfil, "agentes:consultar") ? await conexoesDisponiveis(usuario.id) : [];
+  const sistemas = conexoes.map((c, i) => ({
+    id: c.id,
+    nome: c.nome,
+    detalhe: `${PROVEDORES[c.provedor].nome}${c.modelo ? ` · ${c.modelo}` : ""}${c.pessoal ? " · pessoal" : " · escritório"}`,
+    padrao: i === 0,
+  }));
   const sugestao = sugerirNucleo(area, dica);
   const marcados = new Set(agentes.length ? agentes : sugestao);
   const nucleo = agentes.map((a) => agentePorId(a)).filter((a) => !!a).map((a) => ({ id: a.id, nome: a.nome }));
@@ -77,21 +85,25 @@ export async function PainelAgentes({
       {podeConsultar && (
         <div className="border-t pt-4">
           <h3 className="font-medium">Consultar</h3>
-          {iaConfigurada() ? (
+          {sistemas.length ? (
             <>
               <p className="mb-2 text-xs text-slate-500">
                 O texto é um rascunho para revisão do advogado. Toda lei e julgado citado traz o link oficial e a frase{" "}
-                <strong className="uppercase text-red-600">{AVISO_CONFERIR}</strong>. Os dados enviados seguem para a API da Anthropic.
+                <strong className="uppercase text-red-600">{AVISO_CONFERIR}</strong>. Os dados enviados seguem para o sistema de IA escolhido. Os padrões de redação cadastrados em <Link href="/agentes" className="link">Agentes especialistas</Link> entram em toda consulta.
               </p>
               <FormConsultaAgentes
                 acao={consultarNucleo.bind(null, tipo, id)}
                 nucleo={nucleo}
                 todos={AGENTES.map((a) => ({ id: a.id, nome: a.nome }))}
                 tarefas={TAREFAS_IA}
+                sistemas={sistemas}
               />
             </>
           ) : (
-            <p className="text-sm text-amber-700">Agentes não configurados: o administrador precisa definir ANTHROPIC_API_KEY no servidor (veja o PASSO-A-PASSO).</p>
+            <p className="text-sm text-amber-700">
+              Nenhum sistema de IA conectado. Cadastre o seu (Claude, ChatGPT, Gemini ou outro) ou peça ao sócio o do escritório em{" "}
+              <Link href="/agentes/sistemas" className="link">Sistemas de IA</Link>.
+            </p>
           )}
         </div>
       )}
@@ -117,13 +129,13 @@ export async function PainelAgentes({
                     </div>
                   )}
                   {pareceres.map((p) => (
-                    <details key={p.agente} open={c.modo !== "reuniao"} className="rounded border border-slate-100 p-2">
-                      <summary className="cursor-pointer text-sm font-medium">{nome(p.agente)}{p.erro && <span className="ml-2 text-xs text-red-700">{p.erro === "recusado" ? "não respondeu" : p.erro}</span>}</summary>
+                    <details key={p.agente + (p.sistema ?? "")} open={c.modo !== "reuniao"} className="rounded border border-slate-100 p-2">
+                      <summary className="cursor-pointer text-sm font-medium">{nome(p.agente)}{p.sistema && <span className="ml-1 font-normal text-slate-500">· {p.sistema}</span>}{p.erro && <span className="ml-2 text-xs text-red-700">{p.erro === "recusado" ? "não respondeu" : p.erro}</span>}</summary>
                       {p.texto && <div className="mt-2"><TextoIA texto={p.texto} /></div>}
                     </details>
                   ))}
                   <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>{c.incluiuDados ? "Com os dados da pasta" : "Sem os dados da pasta"}{c.modelo ? ` · ${c.modelo}` : ""}</span>
+                    <span>{c.incluiuDados ? "Com os dados da pasta" : "Sem os dados da pasta"}{c.sistemas.length ? ` · ${c.sistemas.join(", ")}` : ""}{c.modelo ? ` · ${c.modelo}` : ""}</span>
                     {(c.usuarioId === usuario.id || ehSocio) && (
                       <form action={excluirConsulta.bind(null, c.id)}>
                         <BotaoConfirmar mensagem="Excluir esta consulta do histórico?" className="text-red-700 hover:underline">Excluir</BotaoConfirmar>

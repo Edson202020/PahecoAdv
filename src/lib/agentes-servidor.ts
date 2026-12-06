@@ -2,8 +2,9 @@ import { db } from "@/lib/db";
 import { AREAS, STATUS_PROCESSO } from "@/lib/rotulos";
 import { STATUS_CONSULTIVO } from "@/lib/consultivo";
 import { formatarData, formatarQuando, formatarMoeda } from "@/lib/formatos";
-import { agentePorId, promptAgente, promptCoordenador } from "@/lib/agentes";
-import { erroIA, perguntarClaude } from "@/lib/claude";
+import { TODOS_AGENTES, agentePorId, promptAgente, promptCoordenador, type Padroes } from "@/lib/agentes";
+import { CONEXAO_SERVIDOR, conexaoServidor, mensagemErroIA, perguntarIA, type Conexao } from "@/lib/ia";
+import { decifrar } from "@/lib/cripto";
 
 // Monta o contexto da pasta e executa a consulta aos agentes (individual ou reunião do núcleo).
 // LGPD: enviamos só o necessário para a análise (nomes e polos, sem CPF, RG, endereço ou contato).
@@ -69,45 +70,105 @@ export async function contextoConsultivo(id: string): Promise<string> {
   );
 }
 
-export type Parecer = { agente: string; texto: string; erro?: string };
+/** Conexões de IA que o usuário pode usar: as dele, as do escritório e a do servidor. A pessoal padrão vem primeiro. */
+export async function conexoesDisponiveis(usuarioId: string): Promise<(Conexao & { pessoal: boolean; padrao: boolean })[]> {
+  const lista = await db.conexaoIA.findMany({
+    where: { ativo: true, OR: [{ usuarioId }, { usuarioId: null }] },
+    select: { id: true, nome: true, provedor: true, modelo: true, urlBase: true, usuarioId: true, padrao: true },
+    orderBy: [{ padrao: "desc" }, { nome: "asc" }],
+  });
+  const conv = lista.map((c) => ({ id: c.id, nome: c.nome, provedor: c.provedor, modelo: c.modelo, urlBase: c.urlBase, pessoal: c.usuarioId !== null, padrao: c.padrao }));
+  const peso = (c: { pessoal: boolean; padrao: boolean }) => (c.pessoal && c.padrao ? 0 : !c.pessoal && c.padrao ? 1 : c.pessoal ? 2 : 3);
+  conv.sort((a, b) => peso(a) - peso(b));
+  const srv = conexaoServidor();
+  return srv ? [...conv, { ...srv, pessoal: false, padrao: conv.length === 0 }] : conv;
+}
+
+/** Carrega as conexões escolhidas, já com a chave decifrada, conferindo que o usuário pode usá-las. */
+export async function carregarConexoes(ids: string[], usuarioId: string): Promise<Conexao[]> {
+  const out: Conexao[] = [];
+  for (const id of [...new Set(ids)]) {
+    if (id === CONEXAO_SERVIDOR) {
+      const srv = conexaoServidor();
+      if (srv) out.push(srv);
+      continue;
+    }
+    const c = await db.conexaoIA.findFirst({ where: { id, ativo: true, OR: [{ usuarioId }, { usuarioId: null }] } });
+    if (c) out.push({ id: c.id, nome: c.nome, provedor: c.provedor, modelo: c.modelo, urlBase: c.urlBase, chave: decifrar(c.chaveCifrada) });
+  }
+  return out;
+}
+
+/** Padrões de redação aplicáveis: os gerais ("*") e os do agente, do escritório e do advogado. */
+export async function padroesDe(usuarioId: string, agente: string | null): Promise<Padroes> {
+  const lista = await db.padraoAgente.findMany({
+    where: { agente: { in: agente ? [TODOS_AGENTES, agente] : [TODOS_AGENTES] }, OR: [{ usuarioId: null }, { usuarioId }] },
+  });
+  const ordem = (a: string) => (a === TODOS_AGENTES ? 0 : 1);
+  lista.sort((a, b) => ordem(a.agente) - ordem(b.agente));
+  return {
+    escritorio: lista.filter((p) => p.usuarioId === null).map((p) => p.instrucoes),
+    pessoal: lista.filter((p) => p.usuarioId !== null).map((p) => p.instrucoes),
+  };
+}
+
+export type Parecer = { agente: string; sistema?: string; texto: string; erro?: string };
 
 const montarMensagem = (pergunta: string, contexto: string) =>
   `${contexto ? `<dados_da_pasta>\n${contexto}</dados_da_pasta>\n\n` : ""}<pedido_do_advogado>\n${pergunta}\n</pedido_do_advogado>`;
 
-/** Executa a consulta. Na reunião, os especialistas respondem em paralelo e o coordenador consolida. */
-export async function executarConsulta(opts: { agentes: string[]; tarefa: string; pergunta: string; contexto: string; reuniao: boolean }) {
+/**
+ * Executa a consulta em cada sistema de IA escolhido. Na reunião, os especialistas respondem em paralelo
+ * e o coordenador (no primeiro sistema que respondeu) consolida. Com vários sistemas, dá para comparar.
+ */
+export async function executarConsulta(opts: {
+  agentes: string[];
+  conexoes: Conexao[];
+  usuarioId: string;
+  tarefa: string;
+  pergunta: string;
+  contexto: string;
+  reuniao: boolean;
+}) {
   const mensagem = montarMensagem(opts.pergunta, opts.contexto);
   const nucleo = opts.reuniao ? opts.agentes : undefined;
-  let modelo: string | null = null;
+  const varios = opts.conexoes.length > 1;
+  const modelos = new Set<string>();
+  const padroes = new Map(await Promise.all(opts.agentes.map(async (id) => [id, await padroesDe(opts.usuarioId, id)] as const)));
 
   const pareceres: Parecer[] = await Promise.all(
-    opts.agentes.map(async (id): Promise<Parecer> => {
-      const a = agentePorId(id)!;
-      try {
-        const r = await perguntarClaude(promptAgente(a, opts.tarefa, nucleo), mensagem);
-        modelo ??= r.modelo;
-        return { agente: id, texto: r.texto, ...(r.recusado ? { erro: "recusado" } : {}) };
-      } catch (e) {
-        console.error("agente", id, e instanceof Error ? e.message : e);
-        return { agente: id, texto: "", erro: erroIA(e) };
-      }
-    }),
+    opts.conexoes.flatMap((con) =>
+      opts.agentes.map(async (id): Promise<Parecer> => {
+        const a = agentePorId(id)!;
+        const sistema = varios ? con.nome : undefined;
+        try {
+          const r = await perguntarIA(con, promptAgente(a, opts.tarefa, nucleo, padroes.get(id)), mensagem);
+          if (r.modelo) modelos.add(r.modelo);
+          return { agente: id, sistema, texto: r.texto, ...(r.recusado ? { erro: "recusado" } : {}) };
+        } catch (e) {
+          console.error("agente", id, con.provedor, e instanceof Error ? e.message : e);
+          return { agente: id, sistema, texto: "", erro: mensagemErroIA(e) };
+        }
+      }),
+    ),
   );
 
   let sintese: string | null = null;
   let erro: string | null = null;
   const validos = pareceres.filter((p) => p.texto && !p.erro);
   if (opts.reuniao && validos.length > 1) {
-    const nomes = validos.map((p) => agentePorId(p.agente)!.nome);
-    const relatorios = validos.map((p) => `<parecer especialista="${agentePorId(p.agente)!.nome}">\n${p.texto}\n</parecer>`).join("\n\n");
+    const rotulo = (p: Parecer) => `${agentePorId(p.agente)!.nome}${p.sistema ? ` (${p.sistema})` : ""}`;
+    const nomes = [...new Set(validos.map((p) => agentePorId(p.agente)!.nome))];
+    const relatorios = validos.map((p) => `<parecer especialista="${rotulo(p)}">\n${p.texto}\n</parecer>`).join("\n\n");
+    const coord = opts.conexoes.find((c) => validos.some((p) => !p.sistema || p.sistema === c.nome)) ?? opts.conexoes[0];
     try {
-      const r = await perguntarClaude(promptCoordenador(opts.tarefa, nomes), `${mensagem}\n\n${relatorios}`);
+      const r = await perguntarIA(coord, promptCoordenador(opts.tarefa, nomes, await padroesDe(opts.usuarioId, null)), `${mensagem}\n\n${relatorios}`);
       sintese = r.texto;
-      modelo ??= r.modelo;
+      if (r.modelo) modelos.add(r.modelo);
     } catch (e) {
-      erro = `Síntese não gerada: ${erroIA(e)}`;
+      erro = `Síntese não gerada: ${mensagemErroIA(e)}`;
     }
   }
   if (!validos.length) erro = pareceres.find((p) => p.erro)?.erro ?? "Nenhum agente respondeu.";
-  return { pareceres, sintese, modelo, erro };
+  return { pareceres, sintese, modelo: [...modelos].join(", ") || null, erro };
 }

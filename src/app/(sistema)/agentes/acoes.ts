@@ -6,8 +6,7 @@ import { usuarioAtual } from "@/lib/auth";
 import { pode, podeEditarProcesso } from "@/lib/permissoes";
 import { registrar } from "@/lib/auditoria";
 import { TAREFAS_IA, agentePorId, filtrarAgentes } from "@/lib/agentes";
-import { iaConfigurada } from "@/lib/claude";
-import { contextoConsultivo, contextoProcesso, executarConsulta } from "@/lib/agentes-servidor";
+import { carregarConexoes, contextoConsultivo, contextoProcesso, executarConsulta } from "@/lib/agentes-servidor";
 import type { EstadoForm } from "@/components/Formulario";
 
 export type Pasta = "processo" | "consultivo";
@@ -41,7 +40,6 @@ export async function salvarNucleo(tipo: Pasta, id: string, _: EstadoForm, dados
 export async function consultarNucleo(tipo: Pasta, id: string, _: EstadoForm, dados: FormData): Promise<EstadoForm> {
   const usuario = await usuarioAtual();
   if (!pode(usuario.perfil, "agentes:consultar")) return { erro: "Seu perfil não consulta os agentes." };
-  if (!iaConfigurada()) return { erro: "Os agentes ainda não estão configurados: falta a chave ANTHROPIC_API_KEY no servidor." };
   const pasta = await carregar(tipo, id);
   if (!pasta) return { erro: "Pasta não encontrada." };
 
@@ -62,9 +60,14 @@ export async function consultarNucleo(tipo: Pasta, id: string, _: EstadoForm, da
     agentes = [a];
   }
 
+  const conexoes = await carregarConexoes(dados.getAll("sistemas").map(String), usuario.id);
+  if (!conexoes.length) return { erro: "Escolha ao menos um sistema de IA (cadastre em Agentes especialistas > Sistemas de IA)." };
+  if (conexoes.length > 3) return { erro: "Escolha no máximo três sistemas de IA por consulta." };
+  if (conexoes.length * agentes.length > 12) return { erro: "Consulta grande demais: reduza os agentes ou os sistemas (máximo de 12 respostas)." };
+
   const incluiuDados = dados.get("incluirDados") === "1";
   const contexto = incluiuDados ? await (tipo === "processo" ? contextoProcesso(id) : contextoConsultivo(id)) : "";
-  const r = await executarConsulta({ agentes, tarefa, pergunta, contexto, reuniao });
+  const r = await executarConsulta({ agentes, conexoes, usuarioId: usuario.id, tarefa, pergunta, contexto, reuniao });
 
   const c = await db.consultaIA.create({
     data: {
@@ -79,10 +82,11 @@ export async function consultarNucleo(tipo: Pasta, id: string, _: EstadoForm, da
       sintese: r.sintese,
       modelo: r.modelo,
       incluiuDados,
+      sistemas: conexoes.map((c) => c.nome),
       erro: r.erro,
     },
   });
-  await registrar(usuario.id, "consultar_agentes", "ConsultaIA", c.id, { tipo, pasta: id, agentes, incluiuDados });
+  await registrar(usuario.id, "consultar_agentes", "ConsultaIA", c.id, { tipo, pasta: id, agentes, incluiuDados, sistemas: conexoes.map((c) => c.provedor) });
   revalidatePath(caminho(tipo, id));
   if (r.erro && !r.pareceres.some((p) => p.texto && !p.erro)) return { erro: r.erro };
   return { ok: reuniao ? "Reunião concluída. Veja a síntese e os pareceres abaixo." : "Parecer recebido. Veja abaixo." };

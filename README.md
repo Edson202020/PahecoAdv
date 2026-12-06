@@ -47,7 +47,12 @@ A especificação completa está no documento "Especificação do Sistema de Ges
   conferir. Os dados cadastrados da pasta podem ir junto (sem CPF, RG, endereço ou contatos), e cada consulta fica
   no histórico da pasta. Regras fixas: nada de lei ou julgado inventado; precedente incerto vira
   "[PESQUISAR PRECEDENTE]"; toda citação traz o link oficial e a frase CONFERIR INFORMAÇÃO NO TRIBUNAL OU LINK, em
-  vermelho; sem travessões. O texto é rascunho para revisão do advogado. Requer `ANTHROPIC_API_KEY`.
+  vermelho; sem travessões. O texto é rascunho para revisão do advogado.
+  **Padrões de redação**: cada agente (e todos de uma vez) pode ter o padrão do escritório, definido pelo sócio, e o
+  padrão pessoal de cada advogado, que prevalece sobre o do escritório; as regras fixas sempre prevalecem sobre ambos.
+  **Sistemas de IA**: Claude (Anthropic), ChatGPT (OpenAI), Gemini (Google) ou outro serviço com API no formato OpenAI,
+  conectados pela chave de API vinculada ao login do advogado (só ele usa) ou ao escritório (todos usam). A chave fica
+  cifrada no banco (AES-256-GCM) e não volta à tela. Na consulta, escolhe-se um ou vários sistemas para comparar.
 - Relatórios: prazos por responsável, carteira por área e responsável, funil de atendimentos e, para quem tem
   acesso ao financeiro, recebido e pago nos últimos 6 meses (imprimível em PDF)
 

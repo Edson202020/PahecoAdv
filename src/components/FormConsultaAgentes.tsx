@@ -12,11 +12,13 @@ export function FormConsultaAgentes({
   nucleo,
   todos,
   tarefas,
+  sistemas,
 }: {
   acao: (estado: EstadoForm, dados: FormData) => Promise<EstadoForm>;
   nucleo: Opcao[];
   todos: Opcao[];
   tarefas: string[];
+  sistemas: { id: string; nome: string; detalhe: string; padrao: boolean }[];
 }) {
   const [modo, setModo] = useState<"individual" | "reuniao">(nucleo.length > 1 ? "reuniao" : "individual");
   const outros = todos.filter((t) => !nucleo.some((n) => n.id === t.id));
@@ -60,6 +62,18 @@ export function FormConsultaAgentes({
           </div>
         </fieldset>
       )}
+
+      <fieldset>
+        <legend className="rotulo">Sistema de IA {sistemas.length > 1 && <span className="font-normal text-slate-500">(marque mais de um para comparar as respostas)</span>}</legend>
+        <div className="mt-1 flex flex-wrap gap-3 text-sm">
+          {sistemas.map((s, i) => (
+            <label key={s.id} className="flex items-center gap-2" title={s.detalhe}>
+              <input type="checkbox" name="sistemas" value={s.id} defaultChecked={s.padrao || (i === 0 && !sistemas.some((x) => x.padrao))} />
+              {s.nome} <span className="text-xs text-slate-500">{s.detalhe}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <label className="block">
         <span className="rotulo">Tarefa</span>

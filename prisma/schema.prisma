@@ -132,6 +132,8 @@ model Usuario {
   calculos         CalculoHonorarios[] @relation("CalculoElaborado")
   aprovacoes       CalculoHonorarios[] @relation("CalculoAprovacao")
   consultasIA      ConsultaIA[]
+  conexoesIA       ConexaoIA[]    @relation("ConexaoIAUsuario")
+  padroesAgentes   PadraoAgente[] @relation("PadraoAgenteUsuario")
 }
 
 // Clientes e demais contatos (partes contrárias, testemunhas...): ehCliente distingue.
@@ -807,9 +809,53 @@ model ConsultaIA {
   sintese      String?
   modelo       String?
   incluiuDados Boolean     @default(true)
+  sistemas     String[]    @default([]) // nomes das conexões de IA usadas
   erro         String?
   criadoEm     DateTime    @default(now())
 
   @@index([processoId, criadoEm])
   @@index([consultivoId, criadoEm])
+}
+
+// ---------- Sistemas de IA e padrões dos agentes ----------
+
+enum ProvedorIA {
+  ANTHROPIC // Claude
+  OPENAI // ChatGPT
+  GEMINI // Google Gemini
+  COMPATIVEL // outro serviço com API no formato OpenAI (ex.: DeepSeek, Mistral, Groq, Ollama)
+}
+
+// Conexão com um sistema de IA. usuarioId vazio = conexão do escritório (gerida pelo sócio);
+// preenchido = conexão pessoal do advogado, usada só por ele. A chave fica cifrada (AES-256-GCM).
+model ConexaoIA {
+  id           String     @id @default(cuid())
+  nome         String
+  provedor     ProvedorIA
+  modelo       String?
+  urlBase      String?
+  chaveCifrada String
+  chaveFinal   String // últimos 4 caracteres, só para identificação
+  usuarioId    String?
+  usuario      Usuario?   @relation("ConexaoIAUsuario", fields: [usuarioId], references: [id], onDelete: Cascade)
+  ativo        Boolean    @default(true)
+  padrao       Boolean    @default(false)
+  criadoPorId  String
+  criadoEm     DateTime   @default(now())
+  atualizadoEm DateTime   @updatedAt
+
+  @@index([usuarioId])
+}
+
+// Padrão de redação de um agente (ou de todos, agente = "*"). usuarioId vazio = padrão do escritório;
+// preenchido = padrão pessoal do advogado, somado ao do escritório. As regras fixas sempre prevalecem.
+model PadraoAgente {
+  id           String   @id @default(cuid())
+  agente       String
+  usuarioId    String?
+  usuario      Usuario? @relation("PadraoAgenteUsuario", fields: [usuarioId], references: [id], onDelete: Cascade)
+  instrucoes   String
+  atualizadoEm DateTime @updatedAt
+
+  @@index([agente, usuarioId])
 }
