@@ -14,6 +14,8 @@ import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
 import { concluir } from "@/app/(sistema)/agenda/acoes";
 import { CamposConsultivo } from "../CamposConsultivo";
+import { ExcluirComDuploComando } from "@/components/ExcluirComDuploComando";
+import { duploComandoAtivo, impactosConsultivo } from "@/lib/exclusoes";
 import { CampoHoras } from "../CampoHoras";
 import {
   adicionarEtapa,
@@ -22,6 +24,7 @@ import {
   alternarEtapa,
   apontarHoras,
   editarConsultivo,
+  excluirConsultivo,
   excluirApontamento,
   faturarHoras,
   lancarDespesa,
@@ -377,6 +380,24 @@ export default async function DetalheConsultivo({ params }: { params: Promise<{ 
           <BotaoEnviar>Salvar alterações</BotaoEnviar>
         </Formulario>
       )}
+
+      {podeEditar && <ExcluirCaso id={caso.id} titulo={caso.titulo} />}
     </div>
+  );
+}
+
+async function ExcluirCaso({ id, titulo }: { id: string; titulo: string }) {
+  const [impactos, duplo] = await Promise.all([impactosConsultivo(id), duploComandoAtivo("casos")]);
+  return (
+    <section className="cartao space-y-2" data-excluir-caso>
+      <h2 className="font-semibold text-red-800">Excluir caso</h2>
+      <ExcluirComDuploComando
+        acao={excluirConsultivo.bind(null, id)}
+        rotulo="Excluir caso"
+        descricao={titulo}
+        exigeDuplo={duplo}
+        {...impactos}
+      />
+    </section>
   );
 }

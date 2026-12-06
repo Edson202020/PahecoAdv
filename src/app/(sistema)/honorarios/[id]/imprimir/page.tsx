@@ -5,6 +5,7 @@ import { usuarioAtual } from "@/lib/auth";
 import { pode } from "@/lib/permissoes";
 import { formatarData, formatarMoeda, hojeSP } from "@/lib/formatos";
 import { TIPOS_ITEM, horasDecimais, parcelar, subtotal, totalizar } from "@/lib/calculo-honorarios";
+import { Timbrado } from "@/components/Timbrado";
 import { Imprimir } from "@/app/(sistema)/consultivo/[id]/relatorio/Imprimir";
 
 export default async function ImprimirCalculo({ params }: { params: Promise<{ id: string }> }) {
@@ -32,6 +33,7 @@ export default async function ImprimirCalculo({ params }: { params: Promise<{ id
         <Link href={`/honorarios/${c.id}`} className="link">Voltar ao cálculo</Link>
         <Imprimir />
       </div>
+      <Timbrado usuarioId={c.elaboradoPorId} onde="cabecalho" />
       <header>
         <p className="text-xs uppercase tracking-wide text-slate-500">Pachecos Advogados Associados · Proposta de honorários</p>
         <h1 className="text-xl font-semibold">{c.titulo}</h1>
@@ -61,6 +63,7 @@ export default async function ImprimirCalculo({ params }: { params: Promise<{ id
       )}
       {c.observacoes && <p className="whitespace-pre-line">{c.observacoes}</p>}
       <p className="pt-8">{c.elaboradoPor.nome}{c.elaboradoPor.oab ? `, OAB ${c.elaboradoPor.oab}` : ""}</p>
+      <Timbrado usuarioId={c.elaboradoPorId} onde="rodape" />
     </div>
   );
 }

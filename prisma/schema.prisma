@@ -123,6 +123,11 @@ model Usuario {
   // Termo de responsabilidade aceito por quem cadastrou ou alterou as atribuições deste usuário
   termoAceitoEm    DateTime?
   termoAceitoPorId String?
+  // Identidade visual própria do advogado (prevalece sobre a do escritório)
+  timbradoCabecalho String?
+  timbradoRodape    String?
+  corPrimaria       String?
+  corSecundaria     String?
 
   processos        Processo[]          @relation("Responsavel")
   compromissos     Compromisso[]       @relation("ResponsavelCompromisso")
@@ -319,6 +324,9 @@ model Publicacao {
   responsavel          Usuario?         @relation("ResponsavelPublicacao", fields: [responsavelId], references: [id])
   compromisso          Compromisso?
   criadoEm             DateTime         @default(now())
+  // Exclusão lógica: a publicação some das telas, mas o registro fica para não ser importada de novo
+  excluidaEm           DateTime?
+  excluidaPorId        String?
 
   @@unique([origem, idExterno])
   @@index([tratada, dataDisponibilizacao])
@@ -875,5 +883,12 @@ model ConfiguracaoEscritorio {
   modulos          String[]  @default([])
   termoAceitoEm    DateTime?
   termoAceitoPorId String?
+  // Exclusões que exigem duplo comando (publicacoes, processos, casos)
+  duploComando     String[]  @default(["publicacoes", "processos", "casos"])
+  // Identidade visual do escritório: timbrado (imagem em data URL) e cores
+  timbradoCabecalho String?
+  timbradoRodape    String?
+  corPrimaria       String?
+  corSecundaria     String?
   atualizadoEm     DateTime  @updatedAt
 }

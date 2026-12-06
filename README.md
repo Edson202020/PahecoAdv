@@ -8,7 +8,16 @@ A especificação completa está no documento "Especificação do Sistema de Ges
 - Login com perfis (sócio, advogado, estagiário, secretaria) e registro de auditoria
 - Clientes (validação de CPF e CNPJ)
 - Processos e casos consultivos (validação do número CNJ), clientes vinculados e andamentos
-- Agenda: prazos, audiências, reuniões e tarefas, com atrasados, hoje e próximos
+- Agenda: prazos, audiências, reuniões e tarefas, com atrasados, hoje e próximos (Pendências) e visões **diária,
+  semanal e mensal**, cada uma em **lista ou calendário**, com navegação (anterior, hoje, próximo, ir para a data),
+  cores por tipo e filtro "só os meus" ou "todo o escritório"
+- Exclusão de processos, casos do consultivo e publicações com **duplo comando** (caixa de ciência e a palavra EXCLUIR),
+  configurável por tipo na Configuração do escritório. A tela mostra o que será apagado junto e o que só perde o vínculo;
+  processo ou caso com horas apontadas não pode ser excluído (encerre-o). Publicação excluída sai das telas, mas o
+  registro fica guardado para a consulta automática não importá-la de novo
+- Identidade visual: o escritório e cada advogado podem **colar (Ctrl+V) ou enviar o timbrado** (cabeçalho e rodapé,
+  PNG ou JPEG até 1 MB) e escolher as **cores** do sistema. O timbrado sai nos documentos Word gerados e nas páginas de
+  impressão (proposta de honorários, relatório do consultivo); o do advogado prevalece sobre o do escritório
 - Cálculo de prazos em dias úteis ou corridos, com feriados cadastrados e recesso de 20/12 a 20/01;
   todo prazo fica "aguardando confirmação" até um advogado conferir
 - Painel inicial por usuário

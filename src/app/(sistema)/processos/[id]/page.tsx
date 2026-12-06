@@ -15,7 +15,9 @@ import { formatarData, formatarMoeda, formatarQuando, paraCampoData } from "@/li
 import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { CamposProcesso } from "../CamposProcesso";
-import { adicionarAndamento, apontarHorasProcesso, editarProcesso, vincularCliente } from "../acoes";
+import { adicionarAndamento, apontarHorasProcesso, editarProcesso, excluirProcesso, vincularCliente } from "../acoes";
+import { ExcluirComDuploComando } from "@/components/ExcluirComDuploComando";
+import { duploComandoAtivo, impactosProcesso } from "@/lib/exclusoes";
 
 // A reunião de agentes pode levar alguns minutos.
 export const maxDuration = 300;
@@ -264,6 +266,24 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
           <BotaoEnviar>Salvar alterações</BotaoEnviar>
         </Formulario>
       )}
+
+      {podeEditar && <ExcluirProcesso id={processo.id} titulo={processo.titulo} />}
     </div>
+  );
+}
+
+async function ExcluirProcesso({ id, titulo }: { id: string; titulo: string }) {
+  const [impactos, duplo] = await Promise.all([impactosProcesso(id), duploComandoAtivo("processos")]);
+  return (
+    <section className="cartao space-y-2" data-excluir-processo>
+      <h2 className="font-semibold text-red-800">Excluir processo</h2>
+      <ExcluirComDuploComando
+        acao={excluirProcesso.bind(null, id)}
+        rotulo="Excluir processo"
+        descricao={titulo}
+        exigeDuplo={duplo}
+        {...impactos}
+      />
+    </section>
   );
 }

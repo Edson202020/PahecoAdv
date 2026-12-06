@@ -112,3 +112,7 @@ export function paraCampoDataHora(d: Date | null | undefined): string {
   const p = Object.fromEntries(partesSP.formatToParts(d).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
+
+const horaSP = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+/** Hora (HH:MM) do compromisso no horário de Brasília; prazos não têm hora. */
+export const horaDoCompromisso = (c: { tipo: string; inicio: Date }) => (c.tipo === "PRAZO" ? "" : horaSP.format(c.inicio));

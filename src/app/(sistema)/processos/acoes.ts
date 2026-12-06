@@ -13,6 +13,8 @@ import { lerData, lerNumero, normalizarCnj, normalizarTribunal } from "@/lib/for
 import { tribunalDoCnj } from "@/lib/astrea";
 import { formatarHoras, lerHoras } from "@/lib/consultivo";
 import type { EstadoForm } from "@/components/Formulario";
+import { conferirDuploComando } from "@/lib/duplo-comando";
+import { duploComandoAtivo, impactosProcesso } from "@/lib/exclusoes";
 
 const vazioParaNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
 const opcional = z.preprocess(vazioParaNull, z.string().trim().nullable());
@@ -161,4 +163,16 @@ export async function apontarHorasProcesso(processoId: string, _: EstadoForm, da
   await registrar(usuario.id, "criar", "Apontamento", a.id, { processo: processoId, minutos });
   revalidatePath(`/processos/${processoId}`);
   return { ok: `${formatarHoras(minutos)} lançadas.` };
+}
+
+export async function excluirProcesso(id: string, _: EstadoForm, dados: FormData): Promise<EstadoForm> {
+  const usuario = await exigirEdicao(id);
+  const erro = conferirDuploComando(dados, await duploComandoAtivo("processos"));
+  if (erro) return { erro };
+  const impactos = await impactosProcesso(id);
+  if (impactos.bloqueio) return { erro: impactos.bloqueio };
+  const processo = await db.processo.delete({ where: { id }, select: { titulo: true, numeroCnj: true } });
+  await registrar(usuario.id, "excluir", "Processo", id, { ...processo, ...impactos });
+  revalidatePath("/processos");
+  redirect("/processos");
 }

@@ -27,7 +27,7 @@ export default async function PaginaRelatorios() {
     db.processo.groupBy({ by: ["area"], where: { status: "ATIVO" }, _count: true }),
     db.processo.groupBy({ by: ["responsavelId"], where: { status: "ATIVO" }, _count: true }),
     db.processo.count({ where: { criadoEm: { gte: inicioMes } } }),
-    db.publicacao.groupBy({ by: ["responsavelId"], where: { tratada: false, descartada: false }, _count: true }),
+    db.publicacao.groupBy({ by: ["responsavelId"], where: { tratada: false, descartada: false, excluidaEm: null }, _count: true }),
     db.atendimento.groupBy({ by: ["etapa"], where: { data: { gte: seisMeses } }, _count: true }),
     verFinanceiro
       ? db.lancamento.findMany({ where: { status: "PAGO", pagamento: { gte: seisMeses } }, select: { tipo: true, valor: true, pagamento: true } })

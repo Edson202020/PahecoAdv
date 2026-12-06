@@ -45,17 +45,20 @@ export function ListaCompromissos({
             {c.consultivoId && (
               <span className="mr-1 mt-1 inline-block rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{c.compartilhadoCliente ? "Compartilhado com o cliente" : "Interno"}</span>
             )}
-            {c.tipo === "PRAZO" && !c.confirmado && (
+            {c.status !== "PENDENTE" && (
+              <span className="mr-1 mt-1 inline-block rounded bg-slate-200 px-2 py-0.5 text-xs text-slate-700">{c.status === "CONCLUIDO" ? "Concluído" : "Cancelado"}</span>
+            )}
+            {c.status === "PENDENTE" && c.tipo === "PRAZO" && !c.confirmado && (
               <span className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">Vencimento aguardando confirmação do advogado</span>
             )}
           </div>
-          <div className="flex gap-1">
+          {c.status === "PENDENTE" && <div className="flex gap-1">
             {c.tipo === "PRAZO" && !c.confirmado && podeConfirmar && (
               <form action={confirmar.bind(null, c.id)}><button className="botao-secundario px-2 py-1 text-xs">Confirmar</button></form>
             )}
             <form action={concluir.bind(null, c.id)}><button className="botao-secundario px-2 py-1 text-xs">Concluir</button></form>
             <form action={cancelar.bind(null, c.id)}><button className="botao-secundario px-2 py-1 text-xs">Cancelar</button></form>
-          </div>
+          </div>}
         </li>
       ))}
     </ul>

@@ -1,6 +1,8 @@
 import { Menu } from "@/components/Menu";
 import { usuarioAtual } from "@/lib/auth";
 import { NOMES_PERFIL, pode } from "@/lib/permissoes";
+import { coresDoUsuario } from "@/lib/identidade-servidor";
+import { cssTema } from "@/lib/identidade";
 
 export default async function LayoutSistema({ children }: { children: React.ReactNode }) {
   const usuario = await usuarioAtual();
@@ -33,8 +35,11 @@ export default async function LayoutSistema({ children }: { children: React.Reac
         ]
       : []),
   ];
+  // Cores da identidade visual (do advogado ou, na falta, do escritório); valores já validados como #rrggbb
+  const tema = cssTema(await coresDoUsuario(usuario.id));
   return (
     <div className="md:flex">
+      {tema && <style data-tema>{tema}</style>}
       <Menu itens={itens} nome={usuario.nome} perfil={NOMES_PERFIL[usuario.perfil]} />
       <main className="min-w-0 flex-1 p-4 md:p-8">{children}</main>
     </div>

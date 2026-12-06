@@ -7,7 +7,11 @@ import { SeletorModulos } from "@/components/SeletorModulos";
 import { AvisoResponsabilidade } from "@/components/AvisoResponsabilidade";
 import { MODULOS, OPCIONAIS, modulosEfetivos, moduloPorId } from "@/lib/modulos";
 import { formatarDataHora } from "@/lib/formatos";
-import { alterarPerfil, alternarAtivo, criarUsuario, redefinirSenha, salvarModulosUsuario } from "./acoes";
+import { CamposIdentidade } from "@/components/CamposIdentidade";
+import { alterarPerfil, alternarAtivo, criarUsuario, redefinirSenha, salvarIdentidadeUsuario, salvarModulosUsuario } from "./acoes";
+
+const EXPLICACAO_USUARIO =
+  "Opcional. O timbrado e as cores do advogado valem para os documentos e as telas dele; o que ficar em branco segue a identidade do escritório (Configuração do escritório).";
 
 export default async function PaginaUsuarios() {
   const admin = await exigir("usuarios:gerenciar");
@@ -68,6 +72,15 @@ export default async function PaginaUsuarios() {
                       <BotaoEnviar>Salvar módulos</BotaoEnviar>
                     </Formulario>
                   </details>
+                  <details data-identidade-usuario={u.email}>
+                    <summary className="cursor-pointer text-xs text-slate-600">
+                      Timbrado e cores: {u.timbradoCabecalho || u.corPrimaria || u.corSecundaria || u.timbradoRodape ? "próprios" : "os do escritório"}
+                    </summary>
+                    <Formulario acao={salvarIdentidadeUsuario.bind(null, u.id)} className="mt-2 space-y-3">
+                      <CamposIdentidade inicial={u} explicacao={EXPLICACAO_USUARIO} />
+                      <BotaoEnviar>Salvar identidade visual</BotaoEnviar>
+                    </Formulario>
+                  </details>
                 </td>
               </tr>,
             ])}
@@ -89,6 +102,7 @@ export default async function PaginaUsuarios() {
           <div><label className="rotulo" htmlFor="senha">Senha inicial (mín. 10 caracteres)</label><input id="senha" name="senha" type="password" required className="campo" /></div>
         </div>
         <SeletorModulos marcados={OPCIONAIS.filter((m) => doEscritorio.includes(m))} disponiveis={doEscritorio} />
+        <CamposIdentidade explicacao={EXPLICACAO_USUARIO} />
         <AvisoResponsabilidade />
         <BotaoEnviar>Cadastrar usuário</BotaoEnviar>
       </Formulario>

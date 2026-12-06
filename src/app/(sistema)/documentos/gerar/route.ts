@@ -4,6 +4,7 @@ import { usuarioAtual } from "@/lib/auth";
 import { gerarDocx } from "@/lib/documentos";
 import { camposPara } from "@/lib/campos-documento";
 import { registrar } from "@/lib/auditoria";
+import { identidadeDoUsuario } from "@/lib/identidade-servidor";
 
 export async function GET(request: Request) {
   const usuario = await usuarioAtual();
@@ -15,7 +16,8 @@ export async function GET(request: Request) {
     processoId: params.get("processo") || undefined,
     usuarioId: usuario.id,
   });
-  const arquivo = await gerarDocx(modelo.conteudo, campos);
+  const identidade = await identidadeDoUsuario(usuario.id);
+  const arquivo = await gerarDocx(modelo.conteudo, campos, { cabecalho: identidade.timbradoCabecalho, rodape: identidade.timbradoRodape });
   await registrar(usuario.id, "gerar_documento", "ModeloDocumento", modelo.id, {
     cliente: params.get("cliente"),
     processo: params.get("processo"),

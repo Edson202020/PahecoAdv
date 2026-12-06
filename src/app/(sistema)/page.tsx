@@ -12,7 +12,7 @@ export default async function Painel() {
     agendaPendente({ responsavelId: usuario.id, dias: 7 }),
     db.processo.count({ where: { status: "ATIVO", responsavelId: usuario.id } }),
     db.compromisso.count({ where: { status: "PENDENTE", tipo: "PRAZO", confirmado: false, responsavelId: usuario.id } }),
-    db.publicacao.count({ where: { tratada: false, OR: [{ responsavelId: usuario.id }, { responsavelId: null }] } }),
+    db.publicacao.count({ where: { excluidaEm: null, tratada: false, OR: [{ responsavelId: usuario.id }, { responsavelId: null }] } }),
   ]);
   const podeConfirmar = pode(usuario.perfil, "prazos:confirmar");
   const numeros = [

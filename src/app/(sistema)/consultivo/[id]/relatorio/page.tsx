@@ -1,3 +1,4 @@
+import { Timbrado } from "@/components/Timbrado";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -39,6 +40,7 @@ export default async function RelatorioCliente({ params }: { params: Promise<{ i
         Saem neste relatório só os prazos e compromissos marcados como compartilhados. Os internos não aparecem.
       </p>
 
+      <Timbrado usuarioId={caso.responsavelId} onde="cabecalho" />
       <header className="space-y-1">
         <p className="text-xs uppercase tracking-wide text-slate-500">Pachecos Advogados Associados · Relatório de acompanhamento</p>
         <h1 className="text-xl font-semibold">{caso.titulo}</h1>
@@ -111,6 +113,7 @@ export default async function RelatorioCliente({ params }: { params: Promise<{ i
           </table>
         </section>
       )}
+      <Timbrado usuarioId={caso.responsavelId} onde="rodape" />
     </div>
   );
 }

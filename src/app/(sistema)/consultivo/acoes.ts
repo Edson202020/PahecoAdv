@@ -11,6 +11,8 @@ import { registrar } from "@/lib/auditoria";
 import { hojeSP, lerData, lerDataHora, lerNumero } from "@/lib/formatos";
 import { ETAPAS_PADRAO, formatarHoras, lerHoras, resumirTimesheet } from "@/lib/consultivo";
 import type { EstadoForm } from "@/components/Formulario";
+import { conferirDuploComando } from "@/lib/duplo-comando";
+import { duploComandoAtivo, impactosConsultivo } from "@/lib/exclusoes";
 
 const texto = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
 const valor = z.preprocess(
@@ -272,4 +274,16 @@ export async function lancarDespesa(consultivoId: string, _: EstadoForm, dados: 
   revalidar(consultivoId);
   revalidatePath("/financeiro");
   return { ok: "Despesa lançada." };
+}
+
+export async function excluirConsultivo(id: string, _: EstadoForm, dados: FormData): Promise<EstadoForm> {
+  const { usuario } = await exigirEdicao(id);
+  const erro = conferirDuploComando(dados, await duploComandoAtivo("casos"));
+  if (erro) return { erro };
+  const impactos = await impactosConsultivo(id);
+  if (impactos.bloqueio) return { erro: impactos.bloqueio };
+  const caso = await db.consultivo.delete({ where: { id }, select: { titulo: true } });
+  await registrar(usuario.id, "excluir", "Consultivo", id, { ...caso, ...impactos });
+  revalidatePath("/consultivo");
+  redirect("/consultivo");
 }

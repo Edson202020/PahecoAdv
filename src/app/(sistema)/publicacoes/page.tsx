@@ -7,7 +7,10 @@ import { formatarData } from "@/lib/formatos";
 import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { PainelConsultas } from "./PainelConsultas";
-import { descartar, distribuir, marcarTratada, reabrir, vincular, vincularAutomaticamente } from "./acoes";
+import { ExcluirComDuploComando } from "@/components/ExcluirComDuploComando";
+import { duploComandoAtivo } from "@/lib/exclusoes";
+import { pode } from "@/lib/permissoes";
+import { descartar, distribuir, excluirPublicacao, marcarTratada, reabrir, vincular, vincularAutomaticamente } from "./acoes";
 
 const POR_PAGINA = 30;
 const ABAS = { pendentes: "Pendentes", tratadas: "Tratadas", descartadas: "Descartadas" } as const;
@@ -24,6 +27,7 @@ export default async function PaginaPublicacoes({
   const busca = params.q?.trim() ?? "";
   const pagina = Math.max(Number(params.pagina) || 1, 1);
   const filtro: Prisma.PublicacaoWhereInput = {
+    excluidaEm: null,
     ...(aba === "pendentes" && { tratada: false }),
     ...(aba === "tratadas" && { tratada: true, descartada: false }),
     ...(aba === "descartadas" && { descartada: true }),
@@ -49,9 +53,11 @@ export default async function PaginaPublicacoes({
       },
     }),
     db.publicacao.count({ where: filtro }),
-    db.publicacao.groupBy({ by: ["tratada", "descartada"], _count: true }),
+    db.publicacao.groupBy({ by: ["tratada", "descartada"], where: { excluidaEm: null }, _count: true }),
     listarUsuariosAtivos(),
   ]);
+  const duplo = await duploComandoAtivo("publicacoes");
+  const podeExcluir = pode(usuario.perfil, "prazos:criar");
   const conta = (t: boolean, d: boolean) => contagens.find((c) => c.tratada === t && c.descartada === d)?._count ?? 0;
   const numeros: Record<Aba, number> = { pendentes: conta(false, false), tratadas: conta(true, false), descartadas: conta(true, true) };
   const url = (mudar: Record<string, string | number>) => {
@@ -142,6 +148,18 @@ export default async function PaginaPublicacoes({
                 </select>
                 <button className="botao-secundario px-2 py-1 text-xs">Distribuir</button>
               </form>
+              {podeExcluir && (
+                <div className="ml-auto">
+                  <ExcluirComDuploComando
+                    acao={excluirPublicacao.bind(null, p.id)}
+                    rotulo="Excluir publicação"
+                    descricao={`${formatarData(p.dataDisponibilizacao)}${p.numeroProcesso ? `, processo ${p.numeroProcesso}` : ""}`}
+                    exigeDuplo={duplo}
+                    desvinculados={p.compromisso ? ["O prazo criado a partir desta publicação continua na agenda."] : []}
+                    compacto
+                  />
+                </div>
+              )}
             </div>
           </li>
         ))}

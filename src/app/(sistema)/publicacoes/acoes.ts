@@ -8,6 +8,8 @@ import { normalizarCnj } from "@/lib/formatos";
 import { vincularPorNumero } from "@/lib/publicacoes";
 import { executarConsultas } from "@/lib/rotina-publicacoes";
 import type { EstadoForm } from "@/components/Formulario";
+import { conferirDuploComando } from "@/lib/duplo-comando";
+import { duploComandoAtivo } from "@/lib/exclusoes";
 
 async function alterar(id: string, acao: string, data: { tratada?: boolean; descartada?: boolean }) {
   const usuario = await exigir("prazos:criar");
@@ -63,4 +65,20 @@ export async function consultarAgora() {
     novas: r.resultados.reduce((t, x) => t + x.novas, 0),
   });
   revalidatePath("/publicacoes");
+}
+
+/**
+ * Exclusão lógica: a publicação deixa de aparecer, mas o registro fica guardado
+ * para que a consulta automática (DJEN, AASP) não a importe de novo.
+ */
+export async function excluirPublicacao(id: string, _: EstadoForm, dados: FormData): Promise<EstadoForm> {
+  const usuario = await exigir("prazos:criar");
+  const erro = conferirDuploComando(dados, await duploComandoAtivo("publicacoes"));
+  if (erro) return { erro };
+  const pub = await db.publicacao.findUnique({ where: { id }, select: { excluidaEm: true, numeroProcesso: true } });
+  if (!pub || pub.excluidaEm) return { erro: "Publicação não encontrada." };
+  await db.publicacao.update({ where: { id }, data: { excluidaEm: new Date(), excluidaPorId: usuario.id } });
+  await registrar(usuario.id, "excluir", "Publicacao", id, { numeroProcesso: pub.numeroProcesso });
+  revalidatePath("/publicacoes");
+  return { ok: "Publicação excluída." };
 }

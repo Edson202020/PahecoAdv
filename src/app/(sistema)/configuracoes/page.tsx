@@ -6,6 +6,8 @@ import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { SeletorModulos } from "@/components/SeletorModulos";
 import { AvisoResponsabilidade } from "@/components/AvisoResponsabilidade";
+import { CamposIdentidade } from "@/components/CamposIdentidade";
+import { ALVOS_DUPLO_COMANDO, PADRAO_DUPLO_COMANDO, PALAVRA_CONFIRMACAO } from "@/lib/duplo-comando";
 import { salvarConfiguracao } from "./acoes";
 
 export default async function ConfiguracaoDoEscritorio() {
@@ -25,6 +27,23 @@ export default async function ConfiguracaoDoEscritorio() {
       </div>
       <Formulario acao={salvarConfiguracao} className="cartao space-y-4">
         <SeletorModulos marcados={cfg?.modulos ?? MODULOS.map((m) => m.id)} />
+        <fieldset className="space-y-2 rounded-md border border-slate-200 p-3" data-duplo-config>
+          <legend className="px-1 font-semibold">Duplo comando nas exclusões</legend>
+          <p className="text-sm text-slate-600">
+            Com o duplo comando, excluir exige abrir a confirmação, marcar a caixa de ciência e digitar <strong>{PALAVRA_CONFIRMACAO}</strong>.
+            Sem ele, basta uma confirmação simples. Recomendado manter ligado.
+          </p>
+          {(Object.entries(ALVOS_DUPLO_COMANDO) as [keyof typeof ALVOS_DUPLO_COMANDO, string][]).map(([alvo, rotulo]) => (
+            <label key={alvo} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="duploComando" value={alvo} defaultChecked={(cfg?.duploComando ?? PADRAO_DUPLO_COMANDO).includes(alvo)} />
+              Exigir duplo comando para excluir {rotulo.toLowerCase()}
+            </label>
+          ))}
+        </fieldset>
+        <CamposIdentidade
+          inicial={cfg}
+          explicacao="O timbrado do escritório sai nos documentos gerados em Word e nas páginas de impressão; as cores mudam o visual do sistema para todos. O advogado que cadastrar timbrado ou cores próprios (em Usuários) usa os dele."
+        />
         <AvisoResponsabilidade aceito={cfg?.termoAceitoEm ? `Último aceite: ${formatarDataHora(cfg.termoAceitoEm)}${quem ? `, por ${quem.nome}` : ""}.` : null} />
         <BotaoEnviar>Salvar configuração</BotaoEnviar>
       </Formulario>

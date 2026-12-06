@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { exigir } from "@/lib/auth";
 import { registrar } from "@/lib/auditoria";
 import { VERSAO_TERMO, normalizarModulos } from "@/lib/modulos";
+import { lerIdentidade } from "@/lib/identidade";
 import type { EstadoForm } from "@/components/Formulario";
 
 export async function criarUsuario(_: EstadoForm, dados: FormData): Promise<EstadoForm> {
@@ -21,9 +22,14 @@ export async function criarUsuario(_: EstadoForm, dados: FormData): Promise<Esta
   if (!Object.values(Perfil).includes(perfil)) return { erro: "Perfil inválido." };
   if (dados.get("termo") !== "1") return { erro: "Para cadastrar, leia e aceite o termo de responsabilidade." };
   const modulos = normalizarModulos(dados.getAll("modulos").map(String));
+  const lida = lerIdentidade(dados);
+  if ("erro" in lida) return { erro: lida.erro };
   try {
     const u = await db.usuario.create({
-      data: { nome, email, perfil, oab, senhaHash: await bcrypt.hash(senha, 12), modulos, termoAceitoEm: new Date(), termoAceitoPorId: admin.id },
+      data: {
+        nome, email, perfil, oab, senhaHash: await bcrypt.hash(senha, 12), modulos, termoAceitoEm: new Date(), termoAceitoPorId: admin.id,
+        ...lida.identidade,
+      },
     });
     await registrar(admin.id, "criar", "Usuario", u.id, { modulos, termo: VERSAO_TERMO });
   } catch (e) {
@@ -43,6 +49,20 @@ export async function salvarModulosUsuario(id: string, _: EstadoForm, dados: For
   await registrar(admin.id, "alterar_modulos", "Usuario", id, { modulos, termo: VERSAO_TERMO });
   revalidatePath("/usuarios");
   return { ok: "Módulos atualizados." };
+}
+
+/** Timbrado e cores próprios do advogado; em branco, valem os do escritório. */
+export async function salvarIdentidadeUsuario(id: string, _: EstadoForm, dados: FormData): Promise<EstadoForm> {
+  const admin = await exigir("usuarios:gerenciar");
+  const lida = lerIdentidade(dados);
+  if ("erro" in lida) return { erro: lida.erro };
+  await db.usuario.update({ where: { id }, data: lida.identidade });
+  await registrar(admin.id, "alterar_identidade_visual", "Usuario", id, {
+    timbrado: { cabecalho: !!lida.identidade.timbradoCabecalho, rodape: !!lida.identidade.timbradoRodape },
+    cores: { primaria: lida.identidade.corPrimaria, secundaria: lida.identidade.corSecundaria },
+  });
+  revalidatePath("/", "layout");
+  return { ok: "Identidade visual salva." };
 }
 
 export async function alternarAtivo(id: string) {

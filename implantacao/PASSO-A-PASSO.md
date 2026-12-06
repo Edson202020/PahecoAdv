@@ -157,6 +157,14 @@ Cada aparelho recebe um endereço privado; nenhum dado fica exposto na internet.
 2. Em **Usuários**, ao cadastrar ou alterar alguém, marque os módulos daquela pessoa (dentre os do escritório) e aceite o
    termo. O sócio sempre vê todos os módulos do escritório.
 3. Ao cadastrar um processo, o responsável passa a ter Processos e Publicações automaticamente.
+4. Na mesma tela de Configuração do escritório:
+   - **Duplo comando nas exclusões**: marque para quais itens (publicações, processos, casos do consultivo) a exclusão
+     exige a caixa de ciência e a digitação de EXCLUIR. Recomendado deixar todos marcados.
+   - **Identidade visual**: clique no quadro do cabeçalho e cole a imagem do timbrado (Ctrl+V), ou use "Escolher
+     arquivo"; faça o mesmo com o rodapé, se houver. Marque as cores e escolha os tons; cores claras demais para texto
+     branco são recusadas. Imagens grandes são reduzidas automaticamente antes do envio.
+5. Em **Usuários**, cada advogado pode ter timbrado e cores próprios (no cadastro ou em "Timbrado e cores"); o que ficar
+   em branco segue o do escritório.
 
 ## 7A. Agentes especialistas (IA)
 
