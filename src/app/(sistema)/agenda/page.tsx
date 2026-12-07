@@ -9,6 +9,8 @@ import { CalendarioAgenda, LegendaTipos } from "@/components/CalendarioAgenda";
 
 type Parametros = { todos?: string; dias?: string; visao?: string; formato?: string; data?: string };
 
+type Editor = { id: string; todos: boolean };
+
 function montarLink(base: Parametros, mudar: Parametros) {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries({ ...base, ...mudar })) if (v) p.set(k, v);
@@ -25,6 +27,7 @@ export default async function PaginaAgenda({ searchParams }: { searchParams: Pro
   const hoje = hojeSP();
   const data = diaValido(params.data) ? params.data : hoje;
   const podeConfirmar = pode(usuario.perfil, "prazos:confirmar");
+  const editor = { id: usuario.id, todos: pode(usuario.perfil, "processos:editar_todos") };
   const base: Parametros = { todos, visao: visao === "pendencias" ? undefined : visao, formato, data: data === hoje ? undefined : data };
 
   return (
@@ -67,15 +70,15 @@ export default async function PaginaAgenda({ searchParams }: { searchParams: Pro
       </nav>
 
       {visao === "pendencias" ? (
-        <Pendencias usuarioId={usuario.id} todos={!!todos} dias={params.dias} podeConfirmar={podeConfirmar} />
+        <Pendencias usuarioId={usuario.id} todos={!!todos} dias={params.dias} podeConfirmar={podeConfirmar} editor={editor} />
       ) : (
-        <Periodo usuarioId={usuario.id} todos={!!todos} visao={visao} formato={formato} data={data} hoje={hoje} base={base} podeConfirmar={podeConfirmar} />
+        <Periodo usuarioId={usuario.id} todos={!!todos} visao={visao} formato={formato} data={data} hoje={hoje} base={base} podeConfirmar={podeConfirmar} editor={editor} />
       )}
     </div>
   );
 }
 
-async function Pendencias({ usuarioId, todos, dias = "30", podeConfirmar }: { usuarioId: string; todos: boolean; dias?: string; podeConfirmar: boolean }) {
+async function Pendencias({ usuarioId, todos, dias = "30", podeConfirmar, editor }: { usuarioId: string; todos: boolean; dias?: string; podeConfirmar: boolean; editor: Editor }) {
   const periodo = Math.min(Math.max(Number(dias) || 30, 1), 365);
   const { atrasados, deHoje, proximos } = await agendaPendente({ responsavelId: todos ? undefined : usuarioId, dias: periodo });
   return (
@@ -91,24 +94,24 @@ async function Pendencias({ usuarioId, todos, dias = "30", podeConfirmar }: { us
       </form>
       <section className="cartao">
         <h2 className="mb-2 font-semibold text-red-700">Atrasados ({atrasados.length})</h2>
-        <ListaCompromissos itens={atrasados} vazio="Nenhum compromisso atrasado." podeConfirmar={podeConfirmar} destaque="atraso" />
+        <ListaCompromissos itens={atrasados} vazio="Nenhum compromisso atrasado." podeConfirmar={podeConfirmar} editor={editor} destaque="atraso" />
       </section>
       <section className="cartao">
         <h2 className="mb-2 font-semibold">Hoje ({deHoje.length})</h2>
-        <ListaCompromissos itens={deHoje} vazio="Nada para hoje." podeConfirmar={podeConfirmar} />
+        <ListaCompromissos itens={deHoje} vazio="Nada para hoje." podeConfirmar={podeConfirmar} editor={editor} />
       </section>
       <section className="cartao">
         <h2 className="mb-2 font-semibold">Próximos ({proximos.length})</h2>
-        <ListaCompromissos itens={proximos} vazio="Nada no período." podeConfirmar={podeConfirmar} />
+        <ListaCompromissos itens={proximos} vazio="Nada no período." podeConfirmar={podeConfirmar} editor={editor} />
       </section>
     </>
   );
 }
 
 async function Periodo({
-  usuarioId, todos, visao, formato, data, hoje, base, podeConfirmar,
+  usuarioId, todos, visao, formato, data, hoje, base, podeConfirmar, editor,
 }: {
-  usuarioId: string; todos: boolean; visao: Visao; formato: Formato; data: string; hoje: string; base: Parametros; podeConfirmar: boolean;
+  usuarioId: string; todos: boolean; visao: Visao; formato: Formato; data: string; hoje: string; base: Parametros; podeConfirmar: boolean; editor: Editor;
 }) {
   const i = intervalo(visao, data);
   // Na lista mensal mostram-se só os dias do próprio mês
@@ -154,7 +157,7 @@ async function Periodo({
               <Link href={linkDia(d)} className="hover:underline">{formatarData(new Date(`${d}T00:00:00Z`))}</Link>
               {d === hoje && <span className="ml-2 rounded bg-marca-600 px-2 py-0.5 text-xs text-white">Hoje</span>}
             </h3>
-            <ListaCompromissos itens={porDia.get(d) ?? []} vazio="" podeConfirmar={podeConfirmar} />
+            <ListaCompromissos itens={porDia.get(d) ?? []} vazio="" podeConfirmar={podeConfirmar} editor={editor} />
           </section>
         ))
       )}

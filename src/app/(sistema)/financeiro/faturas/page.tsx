@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { pode } from "@/lib/permissoes";
 import { formatarData, formatarMoeda } from "@/lib/formatos";
 import { AbasFinanceiro } from "../Abas";
 import { marcarFaturaPaga } from "../acoes";
 
 export default async function PaginaFaturas({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const usuario = await exigir("financeiro:ver");
+  const usuario = await exigirPagina("financeiro:ver");
   const { status = "ABERTA" } = await searchParams;
   const faturas = await db.fatura.findMany({
     where: status ? { status: status as never } : undefined,

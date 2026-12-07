@@ -1,10 +1,10 @@
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { mascararCpfCnpj, paraCampoData } from "@/lib/formatos";
 import { FormPedido, type DadosIniciais } from "../FormPedido";
 
 export default async function NovoPedido({ searchParams }: { searchParams: Promise<{ cliente?: string }> }) {
-  await exigir("certidoes:solicitar");
+  await exigirPagina("certidoes:solicitar");
   const { cliente: clienteId = "" } = await searchParams;
   const [clientes, c] = await Promise.all([
     db.cliente.findMany({ where: { ehCliente: true }, orderBy: { nome: "asc" }, select: { id: true, nome: true }, take: 1000 }),

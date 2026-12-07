@@ -1,11 +1,11 @@
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { pode } from "@/lib/permissoes";
 import { listarUsuariosAtivos } from "@/lib/consultas";
 import { FormCompromisso } from "../FormCompromisso";
 
 export default async function NovoCompromisso({ searchParams }: { searchParams: Promise<{ processo?: string; publicacao?: string }> }) {
-  const usuario = await exigir("prazos:criar");
+  const usuario = await exigirPagina("prazos:criar");
   const { processo: processoParam = "", publicacao: publicacaoId = "" } = await searchParams;
   const publicacao = publicacaoId
     ? await db.publicacao.findUnique({ where: { id: publicacaoId }, select: { id: true, processoId: true, dataDisponibilizacao: true, texto: true } })

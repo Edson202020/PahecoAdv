@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { simularLeilao } from "@/lib/leilao";
 import { formatarDataHora, formatarMoeda } from "@/lib/formatos";
 import { STATUS_LEILAO } from "./rotulos";
@@ -8,7 +8,7 @@ import { STATUS_LEILAO } from "./rotulos";
 const ENCERRADOS = ["ARREMATADO", "VENDIDO", "DESCARTADO"] as const;
 
 export default async function PaginaLeiloes({ searchParams }: { searchParams: Promise<{ todos?: string }> }) {
-  await exigir("leiloes:gerenciar");
+  await exigirPagina("leiloes:gerenciar");
   const { todos = "" } = await searchParams;
   const leiloes = await db.leilao.findMany({
     where: todos ? {} : { status: { notIn: [...ENCERRADOS] } },

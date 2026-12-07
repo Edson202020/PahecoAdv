@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IndiceSecoes } from "@/components/IndiceSecoes";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { usuarioAtual } from "@/lib/auth";
@@ -97,6 +98,17 @@ export default async function DetalheConsultivo({ params }: { params: Promise<{ 
         <Link href={`/documentos?consultivo=${caso.id}&cliente=${caso.clienteId}`} className="botao-secundario">Gerar documento</Link>
       </div>
 
+      <IndiceSecoes
+        itens={[
+          { id: "procedimento", rotulo: "Procedimento" },
+          { id: "agenda-caso", rotulo: "Agenda" },
+          { id: "timesheet", rotulo: "Timesheet" },
+          { id: "despesas", rotulo: "Despesas" },
+          { id: "agentes", rotulo: "Agentes" },
+          ...(podeEditar ? [{ id: "editar", rotulo: "Editar" }] : []),
+        ]}
+      />
+
       <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <div className="cartao">
           <p className="text-slate-500">Entrega ao cliente</p>
@@ -126,7 +138,7 @@ export default async function DetalheConsultivo({ params }: { params: Promise<{ 
       </div>
       {caso.descricao && <p className="cartao whitespace-pre-line text-sm text-slate-700">{caso.descricao}</p>}
 
-      <section className="cartao space-y-3">
+      <section id="procedimento" className="cartao scroll-mt-20 space-y-3">
         <h2 className="font-semibold">Procedimento interno <span className="text-sm font-normal text-slate-500">({feitas} de {caso.etapas.length})</span></h2>
         <div className="h-2 rounded bg-slate-100"><div className="h-2 rounded bg-green-600" style={{ width: `${caso.etapas.length ? (feitas / caso.etapas.length) * 100 : 0}%` }} /></div>
         <ul className="divide-y divide-slate-100 text-sm">
@@ -152,7 +164,7 @@ export default async function DetalheConsultivo({ params }: { params: Promise<{ 
         )}
       </section>
 
-      <section className="cartao space-y-3">
+      <section id="agenda-caso" className="cartao scroll-mt-20 space-y-3">
         <h2 className="font-semibold">Agenda do caso</h2>
         <p className="text-xs text-slate-500">
           Tudo o que é agendado aqui aparece na Agenda do responsável (e do sócio, se marcado). <strong>Interno</strong> fica só no escritório;{" "}
@@ -232,7 +244,7 @@ export default async function DetalheConsultivo({ params }: { params: Promise<{ 
         )}
       </section>
 
-      <section className="cartao space-y-3">
+      <section id="timesheet" className="cartao scroll-mt-20 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Timesheet</h2>
           {pode(usuario.perfil, "financeiro:editar") && caso.cobranca === "POR_HORA" && ts.aFaturarMin > 0 && (
@@ -305,7 +317,7 @@ export default async function DetalheConsultivo({ params }: { params: Promise<{ 
         )}
       </section>
 
-      <section className="cartao space-y-3">
+      <section id="despesas" className="cartao scroll-mt-20 space-y-3">
         <h2 className="font-semibold">Custas e despesas</h2>
         {podeAgendar && (
           <Formulario limparAoSalvar acao={lancarDespesa.bind(null, caso.id)} className="grid gap-3 rounded-md border border-slate-200 p-3 md:grid-cols-4">
@@ -370,7 +382,7 @@ export default async function DetalheConsultivo({ params }: { params: Promise<{ 
       />
 
       {podeEditar && (
-        <Formulario acao={editarConsultivo.bind(null, caso.id)} className="cartao space-y-4">
+        <Formulario id="editar" acao={editarConsultivo.bind(null, caso.id)} className="cartao scroll-mt-20 space-y-4">
           <h2 className="font-semibold">Editar caso</h2>
           <CamposConsultivo
             caso={caso}

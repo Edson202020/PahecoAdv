@@ -1,12 +1,12 @@
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { listarClientesResumo } from "@/lib/consultas";
 import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { criarLancamento } from "../acoes";
 
 export default async function NovoLancamento() {
-  await exigir("financeiro:editar");
+  await exigirPagina("financeiro:editar");
   const [contas, categorias, clientes, processos] = await Promise.all([
     db.contaBancaria.findMany({ where: { ativa: true }, orderBy: { nome: "asc" } }),
     db.categoriaFinanceira.findMany({ where: { ativa: true }, orderBy: { nome: "asc" } }),

@@ -46,7 +46,7 @@ export async function PainelConsultas() {
           })}
         </ul>
         {ultimas.length > 0 && (
-          <table className="tabela text-xs">
+          <div className="overflow-x-auto"><table className="tabela text-xs">
             <thead><tr><th>Quando</th><th>Horário</th><th>Fonte</th><th>Situação</th><th>Novas</th></tr></thead>
             <tbody>
               {ultimas.map((c) => (
@@ -59,7 +59,7 @@ export async function PainelConsultas() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         <form action={consultarAgora}>
           <button className="botao-secundario">Consultar agora</button>

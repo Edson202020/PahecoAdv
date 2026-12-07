@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { usuarioAtual } from "@/lib/auth";
 import { pode } from "@/lib/permissoes";
-import { AREAS, STATUS_PROCESSO } from "@/lib/rotulos";
+import { AREAS, STATUS_PROCESSO, TIPOS_CASO } from "@/lib/rotulos";
 
 export default async function PaginaProcessos({
   searchParams,
@@ -68,7 +68,7 @@ export default async function PaginaProcessos({
             {processos.map((p) => (
               <tr key={p.id}>
                 <td><Link href={`/processos/${p.id}`} className="link">{p.titulo}</Link></td>
-                <td className="whitespace-nowrap">{p.numeroCnj ?? p.numeroAlternativo ?? <span className="text-slate-500">{p.tipo === "ATENDIMENTO" ? "atendimento" : "consultivo"}</span>}</td>
+                <td className="whitespace-nowrap">{p.numeroCnj ?? p.numeroAlternativo ?? <span className="selo selo-cinza">{p.tipo === "PROCESSO" || p.tipo === "INCIDENTE" || p.tipo === "RECURSO" ? "sem número" : TIPOS_CASO[p.tipo]}</span>}</td>
                 <td className="hidden md:table-cell">{p.clientes.map((c) => c.cliente.nome).join(", ")}</td>
                 <td className="hidden md:table-cell">{AREAS[p.area]}</td>
                 <td>{p.responsavel.nome}</td>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IndiceSecoes } from "@/components/IndiceSecoes";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { usuarioAtual } from "@/lib/auth";
@@ -11,7 +12,7 @@ import { BotaoConfirmar } from "@/components/BotaoConfirmar";
 import { CampoHoras } from "@/app/(sistema)/consultivo/CampoHoras";
 import { excluirApontamento } from "@/app/(sistema)/consultivo/acoes";
 import { AREAS, STATUS_HONORARIO, STATUS_PROCESSO, TIPOS_CASO, TIPOS_COMPROMISSO } from "@/lib/rotulos";
-import { formatarData, formatarMoeda, formatarQuando, paraCampoData } from "@/lib/formatos";
+import { formatarData, formatarMoeda, formatarQuando, hojeSP } from "@/lib/formatos";
 import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { CamposProcesso } from "../CamposProcesso";
@@ -59,8 +60,20 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
         </p>
       </div>
 
+      <IndiceSecoes
+        itens={[
+          { id: "dados", rotulo: "Dados" },
+          { id: "prazos", rotulo: "Prazos" },
+          ...(verFinanceiro && (honorarios.length > 0 || lancamentos.length > 0) ? [{ id: "financeiro", rotulo: "Financeiro" }] : []),
+          { id: "timesheet", rotulo: "Timesheet" },
+          { id: "agentes", rotulo: "Agentes" },
+          { id: "andamentos", rotulo: "Andamentos" },
+          ...(podeEditar ? [{ id: "editar", rotulo: "Editar" }] : []),
+        ]}
+      />
+
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="cartao space-y-1 text-sm">
+        <section id="dados" className="cartao scroll-mt-20 space-y-1 text-sm">
           <h2 className="mb-2 font-semibold">Dados</h2>
           <p>Tribunal: {processo.tribunal ?? "não informado"}</p>
           <p>Vara: {processo.vara ?? "não informada"}</p>
@@ -112,7 +125,7 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
         </section>
       </div>
 
-      <section className="cartao space-y-2">
+      <section id="prazos" className="cartao scroll-mt-20 space-y-2">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Prazos e compromissos pendentes</h2>
           {pode(usuario.perfil, "prazos:criar") && (
@@ -131,21 +144,21 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
       </section>
 
       {verFinanceiro && (honorarios.length > 0 || lancamentos.length > 0) && (
-        <section className="cartao space-y-3 text-sm">
+        <section id="financeiro" className="cartao scroll-mt-20 space-y-3 text-sm">
           <h2 className="font-semibold">Honorários e financeiro</h2>
           {honorarios.length > 0 && (
             <ul className="space-y-1">
               {honorarios.map((h) => (
                 <li key={h.id}>
                   {h.vencimento && <span className="font-medium">{formatarData(h.vencimento)} · </span>}
-                  {h.descricao} · {h.tipo === "PERCENTUAL" ? `${h.percentual}%` : formatarMoeda(h.valor)}
+                  {h.descricao} · {h.tipo === "PERCENTUAL" ? (h.percentual != null ? `${h.percentual}%` : "percentual não informado") : formatarMoeda(h.valor)}
                   <span className="text-slate-500"> · {STATUS_HONORARIO[h.status]}</span>
                 </li>
               ))}
             </ul>
           )}
           {lancamentos.length > 0 && (
-            <table className="tabela">
+            <div className="overflow-x-auto"><table className="tabela">
               <thead><tr><th>Vencimento</th><th>Lançamento</th><th className="text-right">Valor</th><th>Situação</th></tr></thead>
               <tbody>
                 {lancamentos.map((l) => (
@@ -157,17 +170,17 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </section>
       )}
 
-      <section className="cartao space-y-3">
+      <section id="timesheet" className="cartao scroll-mt-20 space-y-3">
         <h2 className="font-semibold">Timesheet</h2>
         <Formulario limparAoSalvar acao={apontarHorasProcesso.bind(null, processo.id)} className="grid gap-3 rounded-md border border-slate-200 p-3 md:grid-cols-4">
           <div>
             <label className="rotulo" htmlFor="ts-data">Data</label>
-            <input id="ts-data" name="data" type="date" defaultValue={paraCampoData(new Date())} required className="campo" />
+            <input id="ts-data" name="data" type="date" defaultValue={hojeSP()} required className="campo" />
           </div>
           <div>
             <label className="rotulo" htmlFor="horas">Horas</label>
@@ -195,7 +208,7 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
           <div className="self-end"><BotaoEnviar>Lançar horas</BotaoEnviar></div>
         </Formulario>
         {processo.apontamentos.length > 0 && (
-          <table className="tabela text-sm">
+          <div className="overflow-x-auto"><table className="tabela text-sm">
             <thead><tr><th>Data</th><th>Profissional</th><th>Atividade</th><th className="text-right">Horas</th><th>Situação</th><th></th></tr></thead>
             <tbody>
               {processo.apontamentos.map((a) => (
@@ -214,7 +227,7 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
               ))}
             </tbody>
             <tfoot><tr className="font-medium"><td colSpan={3}>Total</td><td className="text-right">{formatarHoras(processo.apontamentos.reduce((s, a) => s + a.minutos, 0))}</td><td colSpan={2}></td></tr></tfoot>
-          </table>
+          </table></div>
         )}
       </section>
 
@@ -231,14 +244,14 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
         usuario={usuario}
       />
 
-      <section className="cartao space-y-3">
+      <section id="andamentos" className="cartao scroll-mt-20 space-y-3">
         <h2 className="font-semibold">
           Andamentos
           {processo._count.andamentos > 100 && <span className="text-sm font-normal text-slate-500"> (100 mais recentes de {processo._count.andamentos})</span>}
         </h2>
         {pode(usuario.perfil, "prazos:criar") && (
           <Formulario limparAoSalvar acao={adicionarAndamento.bind(null, processo.id)} className="flex flex-wrap gap-2">
-            <input type="date" name="data" defaultValue={paraCampoData(new Date())} className="campo w-auto" />
+            <input type="date" name="data" defaultValue={hojeSP()} className="campo w-auto" />
             <input name="descricao" placeholder="Descrição do andamento" className="campo min-w-48 flex-1" />
             <BotaoEnviar>Registrar</BotaoEnviar>
           </Formulario>
@@ -256,7 +269,7 @@ export default async function DetalheProcesso({ params }: { params: Promise<{ id
       </section>
 
       {podeEditar && (
-        <Formulario acao={editarProcesso.bind(null, processo.id)} className="cartao space-y-4">
+        <Formulario id="editar" acao={editarProcesso.bind(null, processo.id)} className="cartao scroll-mt-20 space-y-4">
           <h2 className="font-semibold">Editar dados do processo</h2>
           <CamposProcesso
             processo={processo}

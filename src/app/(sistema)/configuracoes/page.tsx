@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { formatarDataHora } from "@/lib/formatos";
 import { MODULOS } from "@/lib/modulos";
 import { Formulario } from "@/components/Formulario";
@@ -11,7 +11,7 @@ import { ALVOS_DUPLO_COMANDO, PADRAO_DUPLO_COMANDO, PALAVRA_CONFIRMACAO } from "
 import { salvarConfiguracao } from "./acoes";
 
 export default async function ConfiguracaoDoEscritorio() {
-  await exigir("usuarios:gerenciar");
+  await exigirPagina("usuarios:gerenciar");
   const cfg = await db.configuracaoEscritorio.findUnique({ where: { id: "escritorio" } });
   const quem = cfg?.termoAceitoPorId ? await db.usuario.findUnique({ where: { id: cfg.termoAceitoPorId }, select: { nome: true } }) : null;
   return (

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { AGENTES, AVISO_CONFERIR, LEIS, PORTAIS, TODOS_AGENTES } from "@/lib/agentes";
 import { pode } from "@/lib/permissoes";
 import { conexoesDisponiveis } from "@/lib/agentes-servidor";
@@ -38,7 +38,7 @@ function Padrao({ agente, escritorio, pessoal, ehSocio }: { agente: string; escr
 }
 
 export default async function CatalogoAgentes() {
-  const usuario = await exigir("agentes:consultar");
+  const usuario = await exigirPagina("agentes:consultar");
   const ehSocio = pode(usuario.perfil, "usuarios:gerenciar");
   const [processos, casos, padroes, sistemas] = await Promise.all([
     db.processo.findMany({ where: { NOT: { agentes: { isEmpty: true } } }, select: { id: true, titulo: true, agentes: true }, orderBy: { titulo: "asc" } }),

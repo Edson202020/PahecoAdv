@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { pode } from "@/lib/permissoes";
 import { formatarData, formatarMoeda, hojeSP } from "@/lib/formatos";
 import { AbasFinanceiro } from "./Abas";
@@ -14,7 +14,7 @@ export default async function PaginaFinanceiro({
 }: {
   searchParams: Promise<{ tipo?: string; status?: string; de?: string; ate?: string; q?: string; conta?: string; pagina?: string }>;
 }) {
-  const usuario = await exigir("financeiro:ver");
+  const usuario = await exigirPagina("financeiro:ver");
   const podeEditar = pode(usuario.perfil, "financeiro:editar");
   const f = await searchParams;
   const pagina = Math.max(Number(f.pagina) || 1, 1);

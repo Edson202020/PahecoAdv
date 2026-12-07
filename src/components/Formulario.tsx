@@ -12,11 +12,13 @@ export function Formulario({
   children,
   className = "space-y-4",
   limparAoSalvar = false,
+  id,
 }: {
   acao: Acao;
   children: React.ReactNode;
   className?: string;
   limparAoSalvar?: boolean;
+  id?: string;
 }) {
   const ref = useRef<HTMLFormElement>(null);
   const [estado, executar, pendente] = useActionState(async (anterior: EstadoForm, dados: FormData) => {
@@ -34,7 +36,7 @@ export function Formulario({
   }
 
   return (
-    <form ref={ref} onSubmit={enviar} className={className} aria-busy={pendente}>
+    <form ref={ref} id={id} onSubmit={enviar} className={className} aria-busy={pendente}>
       <MensagemErro mensagem={estado.erro} />
       {estado.ok && <p className="text-sm text-green-700" role="status">{estado.ok}</p>}
       <fieldset disabled={pendente} className="contents">{children}</fieldset>

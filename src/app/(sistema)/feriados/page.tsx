@@ -1,12 +1,12 @@
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { formatarData } from "@/lib/formatos";
 import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { criarFeriado, excluirFeriado } from "./acoes";
 
 export default async function PaginaFeriados() {
-  await exigir("usuarios:gerenciar");
+  await exigirPagina("usuarios:gerenciar");
   const inicioAno = new Date(Date.UTC(new Date().getUTCFullYear(), 0, 1));
   const feriados = await db.feriado.findMany({ where: { data: { gte: inicioAno } }, orderBy: { data: "asc" } });
 

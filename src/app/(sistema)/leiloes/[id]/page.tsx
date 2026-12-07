@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { formatarDataHora, formatarMoeda } from "@/lib/formatos";
 import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
@@ -12,7 +12,7 @@ import { STATUS_LEILAO } from "../rotulos";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
 
 export default async function PaginaLeilao({ params }: { params: Promise<{ id: string }> }) {
-  const usuario = await exigir("leiloes:gerenciar");
+  const usuario = await exigirPagina("leiloes:gerenciar");
   const { id } = await params;
   const [l, opcoes] = await Promise.all([
     db.leilao.findUnique({ where: { id }, include: { processo: { select: { id: true, titulo: true, numeroCnj: true } }, cliente: { select: { id: true, nome: true } } } }),

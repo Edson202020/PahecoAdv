@@ -28,7 +28,11 @@ A especificação completa está no documento "Especificação do Sistema de Ges
   público do Google Docs/Drive, OneDrive, SharePoint ou Dropbox, até 5 MB)
 - Cálculo de prazos em dias úteis ou corridos, com feriados cadastrados e recesso de 20/12 a 20/01;
   todo prazo fica "aguardando confirmação" até um advogado conferir
-- Painel inicial por usuário
+- Painel inicial por usuário: saudação com a data, atalhos (novo prazo, processo, caso, cliente, gerar documento),
+  indicadores clicáveis (atrasados, hoje, prazos a confirmar, publicações a tratar, processos ativos), agenda de
+  atrasados, hoje e próximos 7 dias, publicações pendentes, entregas do consultivo e resumo do a receber
+- Menu lateral agrupado (Jurídico, Clientes, Gestão, Administração) com ícones e rolagem; telas longas de processo e
+  caso consultivo têm índice de seções no topo; telas sem permissão mostram aviso em vez de erro
 - Cadastro de usuários e de feriados (somente sócio)
 - Instalável no celular (manifesto web)
 

@@ -68,6 +68,13 @@ export async function usuarioAtual(): Promise<UsuarioSessao> {
   return { id: usuario.id, nome: usuario.nome, perfil: usuario.perfil, modulos: modulosEfetivos(escritorio?.modulos ?? null, usuario) };
 }
 
+/** Para páginas: sem a permissão, leva à tela "sem permissão" (em vez de um erro do servidor). */
+export async function exigirPagina(permissao: Permissao): Promise<UsuarioSessao> {
+  const usuario = await usuarioAtual();
+  if (!pode(usuario.perfil, permissao)) redirect("/sem-permissao");
+  return usuario;
+}
+
 export async function exigir(permissao: Permissao): Promise<UsuarioSessao> {
   const usuario = await usuarioAtual();
   if (!pode(usuario.perfil, permissao)) throw new Error("Seu perfil não tem permissão para esta ação.");

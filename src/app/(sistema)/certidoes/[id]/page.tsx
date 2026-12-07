@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { orgaoPorCodigo, STATUS_CERTIDAO } from "@/lib/certidoes";
 import { formatarData, formatarDataHora, mascararCpfCnpj, paraCampoData } from "@/lib/formatos";
 import { BotaoConfirmar } from "@/components/BotaoConfirmar";
@@ -16,7 +16,7 @@ const COR: Record<string, string> = {
 };
 
 export default async function PaginaPedido({ params }: { params: Promise<{ id: string }> }) {
-  await exigir("certidoes:solicitar");
+  await exigirPagina("certidoes:solicitar");
   const { id } = await params;
   const p = await db.pedidoCertidao.findUnique({
     where: { id },

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { formatarData, mascararCpfCnpj } from "@/lib/formatos";
 
 export default async function PaginaCertidoes({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  await exigir("certidoes:solicitar");
+  await exigirPagina("certidoes:solicitar");
   const { q = "" } = await searchParams;
   const busca = q.trim();
   const pedidos = await db.pedidoCertidao.findMany({

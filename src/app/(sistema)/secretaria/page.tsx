@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { StatusMensagem } from "@prisma/client";
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { listarAdvogados, listarClientesResumo } from "@/lib/consultas";
 import { formatarDataHora, hojeSP } from "@/lib/formatos";
 import { sugerirData } from "@/lib/whatsapp";
@@ -13,7 +13,7 @@ import { agendarDaMensagem, alterarStatusMensagem, criarAtendimentoDaMensagem, v
 const ABAS: Record<StatusMensagem, string> = { NOVA: "Novas", TRIADA: "Triadas", ARQUIVADA: "Arquivadas" };
 
 export default async function PaginaSecretaria({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
-  await exigir("secretaria:usar");
+  await exigirPagina("secretaria:usar");
   const { aba: abaParam } = await searchParams;
   const aba = (abaParam && abaParam in ABAS ? abaParam : "NOVA") as StatusMensagem;
   const [mensagens, contagens, advogados, clientes, configurado] = await Promise.all([

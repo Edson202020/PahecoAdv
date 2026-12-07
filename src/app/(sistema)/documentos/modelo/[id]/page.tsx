@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { CAMPOS_DISPONIVEIS } from "@/lib/modelo-texto";
 import { referenciasDe } from "@/lib/modelos-padrao";
 import { ReferenciasModelo } from "@/components/PreviaModelo";
@@ -10,7 +10,7 @@ import { excluirModelo, importarModelo, salvarModelo } from "../../acoes";
 import { EditorModelo } from "./EditorModelo";
 
 export default async function EditarModelo({ params }: { params: Promise<{ id: string }> }) {
-  await exigir("processos:editar_proprios");
+  await exigirPagina("processos:editar_proprios");
   const { id } = await params;
   const [modelo, cats] = await Promise.all([
     id === "novo" ? null : db.modeloDocumento.findUnique({ where: { id } }),

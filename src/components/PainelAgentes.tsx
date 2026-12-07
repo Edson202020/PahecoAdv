@@ -58,7 +58,7 @@ export async function PainelAgentes({
   const nome = (a: string) => agentePorId(a)?.nome ?? a;
 
   return (
-    <section className="cartao space-y-4" id="agentes">
+    <section className="cartao scroll-mt-20 space-y-4" id="agentes">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">Agentes especialistas</h2>
         <Link href="/agentes" className="link text-sm">Ver catálogo e fontes</Link>

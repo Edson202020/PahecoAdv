@@ -105,7 +105,7 @@ export default async function PaginaRelatorios() {
         </section>
         <section className="cartao">
           <h2 className="mb-2 font-semibold">Carteira por responsável</h2>
-          <table className="tabela">
+          <div className="overflow-x-auto"><table className="tabela">
             <thead><tr><th>Responsável</th><th className="text-right">Processos ativos</th><th className="text-right">Publicações a tratar</th></tr></thead>
             <tbody>
               {[...new Set([...porResponsavel.map((x) => x.responsavelId), ...pubs.map((x) => x.responsavelId)])].map((id) => (
@@ -116,7 +116,7 @@ export default async function PaginaRelatorios() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </section>
       </div>
 

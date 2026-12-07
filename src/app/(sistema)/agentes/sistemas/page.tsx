@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { pode } from "@/lib/permissoes";
 import { formatarData } from "@/lib/formatos";
 import { PROVEDORES, conexaoServidor } from "@/lib/ia";
@@ -10,7 +10,7 @@ import { FormConexaoIA } from "@/components/FormConexaoIA";
 import { alternarConexao, excluirConexao, salvarConexao, testarConexao, tornarPadrao } from "../config-acoes";
 
 export default async function SistemasIA() {
-  const usuario = await exigir("agentes:consultar");
+  const usuario = await exigirPagina("agentes:consultar");
   const ehSocio = pode(usuario.perfil, "usuarios:gerenciar");
   const conexoes = await db.conexaoIA.findMany({
     where: { OR: [{ usuarioId: usuario.id }, { usuarioId: null }] },
@@ -43,7 +43,7 @@ export default async function SistemasIA() {
       {grupos.map((g) => (
         <section key={g.titulo} className="cartao">
           <h2 className="mb-2 font-semibold">{g.titulo}</h2>
-          <table className="tabela">
+          <div className="overflow-x-auto"><table className="tabela">
             <thead><tr><th>Nome</th><th>Sistema</th><th>Modelo</th><th>Chave</th><th>Situação</th><th></th></tr></thead>
             <tbody>
               {g.titulo === "Do escritório" && srv && (
@@ -76,7 +76,7 @@ export default async function SistemasIA() {
                 <tr><td colSpan={6} className="py-3 text-center text-slate-500">Nenhuma conexão.</td></tr>
               )}
             </tbody>
-          </table>
+          </table></div>
         </section>
       ))}
 

@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { exigir } from "@/lib/auth";
+import { exigirPagina } from "@/lib/auth";
 import { NOMES_PERFIL } from "@/lib/permissoes";
 import { Formulario } from "@/components/Formulario";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
@@ -14,7 +14,7 @@ const EXPLICACAO_USUARIO =
   "Opcional. O timbrado e as cores do advogado valem para os documentos e as telas dele; o que ficar em branco segue a identidade do escritório (Configuração do escritório).";
 
 export default async function PaginaUsuarios() {
-  const admin = await exigir("usuarios:gerenciar");
+  const admin = await exigirPagina("usuarios:gerenciar");
   const [usuarios, cfg] = await Promise.all([
     db.usuario.findMany({ orderBy: { nome: "asc" } }),
     db.configuracaoEscritorio.findUnique({ where: { id: "escritorio" }, select: { modulos: true } }),
