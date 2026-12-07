@@ -94,7 +94,7 @@ Next.js 15 (React 19), TypeScript, Tailwind CSS, PostgreSQL com Prisma, NextAuth
 
 ## Implantação (nuvem ou rede local)
 
-Passo a passo em [`implantacao/PASSO-A-PASSO.md`](implantacao/PASSO-A-PASSO.md): Vercel + Supabase, ou servidor
+Passo a passo em [`implantacao/PASSO-A-PASSO.md`](implantacao/PASSO-A-PASSO.md) e manual completo em Word e PDF, com a apresentação do sistema, em [`implantacao/documentacao`](implantacao/documentacao): Vercel + Supabase, ou servidor
 no escritório com Docker (`docker compose up -d --build`), com rotinas automáticas e backup diário.
 
 ## Como rodar localmente
